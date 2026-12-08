@@ -33,6 +33,7 @@ export {
 } from "./session.js";
 export type { SessionDeps } from "./session.js";
 export { OPENCODE_DB, createOpencodeEngine } from "./opencode.js";
+export { PI_EXTENSION_SOURCE, createPiEngine, findPiBinary, writePiExtension, type PiEngine, type PiEngineOptions } from "./pi.js";
 export { createHttpClient } from "./http-client.js";
 export type {
   CreateClientImpl,

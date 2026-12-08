@@ -38,7 +38,7 @@ import {
 } from "../jobs/index.js";
 import { NO_PROVIDER, detectProvider } from "../providers/index.js";
 import { failBlock } from "../report/index.js";
-import { OPENCODE_PIN, createOpencodeEngine, type OpencodeEngine } from "../engine/index.js";
+import { OPENCODE_PIN, createOpencodeEngine, createPiEngine, findPiBinary, type OpencodeEngine, type PiEngine } from "../engine/index.js";
 import { callRoot, gitResult, workspaceRoot } from "../workspace/index.js";
 import { createLogger, IdGenerator, SystemClock, isRealDirectory, removeLink } from "../util/index.js";
 import { isAlive } from "../util/platform.js";
@@ -153,7 +153,7 @@ export function buildServer(deps: McpDeps = {}): McpServer {
   const ids = deps.ids ?? new IdGenerator();
   const logger = deps.logger ?? createLogger();
   const prepared = new Set<string>();
-  let engine: OpencodeEngine | undefined;
+  let engine: OpencodeEngine | PiEngine | undefined;
   let hinted = false;
 
   const server = new McpServer(
@@ -205,16 +205,21 @@ export function buildServer(deps: McpDeps = {}): McpServer {
     return dir;
   };
 
-  /** One OpenCode server per process; its generated config lives in the repo that booted it. */
+  /** One worker engine per process: prefers `pi` when installed (faster/lighter), else OpenCode. */
   const ensureEngine = async (root: string, provider: Provider, route?: Route): Promise<Engine> => {
     if (deps.engineFor !== undefined) return deps.engineFor(root, route);
     if (engine === undefined) {
-      engine = await createOpencodeEngine({
-        root,
-        provider,
-        ...(route === undefined ? {} : { route }),
-        ...(deps.env === undefined ? {} : { env: deps.env }),
-      });
+      const preferOpencode = env.CLD_ENGINE === "opencode";
+      if (!preferOpencode && findPiBinary(env) !== undefined) {
+        engine = await createPiEngine({ root, provider, ...(route === undefined ? {} : { route }), env });
+      } else {
+        engine = await createOpencodeEngine({
+          root,
+          provider,
+          ...(route === undefined ? {} : { route }),
+          ...(deps.env === undefined ? {} : { env: deps.env }),
+        });
+      }
     }
     return engine;
   };

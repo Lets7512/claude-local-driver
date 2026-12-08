@@ -13,7 +13,7 @@ import { modelWarnings, presetHere } from "../consent/index.js";
 import { delegate as runDelegate, jobsTool as runJobs, landJobs as runLand, recoverJobs, replyTool as runReply, } from "../jobs/index.js";
 import { NO_PROVIDER, detectProvider } from "../providers/index.js";
 import { failBlock } from "../report/index.js";
-import { OPENCODE_PIN, createOpencodeEngine } from "../engine/index.js";
+import { OPENCODE_PIN, createOpencodeEngine, createPiEngine, findPiBinary } from "../engine/index.js";
 import { callRoot, workspaceRoot } from "../workspace/index.js";
 import { createLogger, IdGenerator, SystemClock } from "../util/index.js";
 import { redact } from "../util/text.js";
@@ -122,17 +122,23 @@ export function buildServer(deps = {}) {
         prepareRoot(dir);
         return dir;
     };
-    /** One OpenCode server per process; its generated config lives in the repo that booted it. */
+    /** One worker engine per process: prefers `pi` when installed (faster/lighter), else OpenCode. */
     const ensureEngine = async (root, provider, route) => {
         if (deps.engineFor !== undefined)
             return deps.engineFor(root, route);
         if (engine === undefined) {
-            engine = await createOpencodeEngine({
-                root,
-                provider,
-                ...(route === undefined ? {} : { route }),
-                ...(deps.env === undefined ? {} : { env: deps.env }),
-            });
+            const preferOpencode = env.CLD_ENGINE === "opencode";
+            if (!preferOpencode && findPiBinary(env) !== undefined) {
+                engine = await createPiEngine({ root, provider, ...(route === undefined ? {} : { route }), env });
+            }
+            else {
+                engine = await createOpencodeEngine({
+                    root,
+                    provider,
+                    ...(route === undefined ? {} : { route }),
+                    ...(deps.env === undefined ? {} : { env: deps.env }),
+                });
+            }
         }
         return engine;
     };
