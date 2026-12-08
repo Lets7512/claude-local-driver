@@ -26,7 +26,7 @@ npm run bundle
 | `src/verify/` | command runner, environment detection, error tails |
 | `src/permissions/` | worker/research rulesets, hard denylist |
 | `src/workspace/` | git, worktrees, diff, 3-way landing, lock |
-| `src/engine/` | Engine port + OpenCode adapter |
+| `src/engine/` | Engine port + Pi (`pi --mode rpc`) adapter |
 | `src/jobs/` | phases, budget, attempts, records, repro, batches, integration |
 | `src/research/` | scout loop, brief parser, ref validation |
 | `src/cli/` | commands, login, hook |
@@ -42,7 +42,7 @@ The seam between the runner and the batch scheduler is `src/jobs/contract.ts`.
 - An in-memory MCP round trip.
 
 Keep the suite under a minute. Tests must not depend on a developer's HOME, global git config or
-installed OpenCode.
+an installed `pi` binary.
 
 ## Release
 

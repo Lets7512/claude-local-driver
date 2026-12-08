@@ -47,8 +47,8 @@ task can do that work, as long as something makes it prove the result.
 ## Install
 
 The plugin ships compiled JavaScript (`dist/`) with **zero runtime dependencies**, so it boots
-immediately with no `npm install` step after install. The worker engine (`opencode-ai`) is used if
-installed locally, or fetched once through `npx` on the first job.
+immediately with no `npm install` step after install. The worker engine is **Pi** (`pi --mode rpc`),
+which runs directly in each job's isolated worktree with no background server or `npx` download.
 
 ### Claude Code
 

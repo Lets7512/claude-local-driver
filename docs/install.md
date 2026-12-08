@@ -1,7 +1,7 @@
 # Installing claude-local-driver
 
-One plugin, one MCP server, six commands. Bundled JavaScript means no build step after install;
-the worker engine is fetched on first use.
+One plugin, one MCP server, seven commands. Bundled JavaScript means no build step after install;
+the Pi coding agent (`pi`) runs workers directly over JSONL RPC.
 
 ## Claude Code
 
@@ -73,17 +73,18 @@ A local or custom OpenAI-compatible endpoint needs no terminal step:
 ```
 
 Or in a terminal with hidden key input: `node <plugin>/bin/cli.mjs locallm`.
-The worker engine (`opencode-ai` 1.19.x) is resolved locally when installed, or fetched once through
-`npx` when it is not. The first job on a slow connection can take a minute while that happens.
+The worker engine is **Pi** (`pi`), invoked directly with `--mode rpc --no-session` in each job's
+worktree. Install Pi once (`npm i -g @earendil-works/pi-coding-agent`) so `pi` is on `PATH` (or
+at `~/.local/bin/pi`).
 
 ## Requirements
 
 | Tool | Needed for |
 |---|---|
 | Node.js ≥ 20 | CLI and MCP server |
-| git ≥ 2.40 | worktrees, 3-way apply |
+| `pi` | worker engine (`@earendil-works/pi-coding-agent`) |
+| git ≥ 2.40 | worktrees, 3-way apply (optional — works in plain directories too) |
 | A provider key, or Ollama | the worker |
-| `npx` + network (first run) | fetching the worker engine when not installed |
 | Git Bash (Windows) | `done-when` commands use bash syntax |
 
 ## Removing
