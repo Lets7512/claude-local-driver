@@ -38,7 +38,8 @@ jobs:
           V="${GITHUB_REF_NAME#v}"
           tar -czf "release/claude-local-driver-plugin-$V.tgz" \
             dist bin skills hooks .claude-plugin .codex-plugin .omp-plugin \
-            plugin.json .mcp.json codex.mcp.json README.md LICENSE NOTICE CHANGELOG.md
+            plugin.json .mcp.json codex.mcp.json package.json package-lock.json \
+            README.md LICENSE NOTICE CHANGELOG.md
       - name: Extract release notes
         run: |
           node -e '
