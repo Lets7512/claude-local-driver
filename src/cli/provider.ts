@@ -10,7 +10,6 @@ import { PROVIDERS, detectProvider, providerLabel, usableProviders } from "../pr
 import { LOGIN_COMMAND } from "../providers/index.js";
 import { redact } from "../util/text.js";
 import { workspaceRoot } from "../workspace/index.js";
-import { gateLines } from "./allow.js";
 import type { CliContext } from "./index.js";
 import { setUserConfigKey } from "./model.js";
 
@@ -70,7 +69,7 @@ export async function provider(args: string[], ctx: CliContext): Promise<number>
     root = undefined;
   }
   if (root !== undefined) {
-    for (const line of gateLines(root, target)) out(line);
+    out(`✓ workspace ${root} ready for ${providerLabel(target)}`);
   }
   out(`✓ now using ${providerLabel(target)}; the next job runs on it`);
   return 0;

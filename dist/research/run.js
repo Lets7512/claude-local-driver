@@ -10,10 +10,10 @@
 import { mkdirSync } from "node:fs";
 import { join, relative } from "node:path";
 import { loadConfig } from "../config/index.js";
-import { consentGate } from "../consent/index.js";
+import { currentRoute } from "../consent/index.js";
 import { RecordWriter, isLiveJob, records } from "../jobs/index.js";
 import { projectScripts, researchRuleset } from "../permissions/index.js";
-import { failBlock, renderConsent, renderResearch } from "../report/index.js";
+import { failBlock, renderResearch } from "../report/index.js";
 import { chain, modelName, runRouted } from "../routing/index.js";
 import { checkAllows } from "../verify/index.js";
 import { callRoot, createWorktree, jobWorktree, operationInProgress, removeWorktree, worktreeDiff, } from "../workspace/index.js";
@@ -122,18 +122,7 @@ export async function research(input, ctx) {
     catch (err) {
         return failBlock(err.message);
     }
-    let route;
-    try {
-        const gate = consentGate(root, ctx.provider.provider);
-        if (gate.kind === "block")
-            return renderConsent(gate.record);
-        if (gate.kind === "fail")
-            return failBlock(gate.reason);
-        route = gate.route;
-    }
-    catch (err) {
-        return failBlock(err.message);
-    }
+    const route = currentRoute(root, ctx.provider.provider);
     const question = input.question.trim();
     if (question.length === 0)
         return failBlock("a research question is required");

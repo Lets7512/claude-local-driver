@@ -5,7 +5,7 @@
  * non-interactive commands can be driven from tests without touching the real HOME,
  * the real terminal, or the project repository.
  */
-import { allow } from "./allow.js";
+import { enable } from "./enable.js";
 import { clean } from "./clean.js";
 import { disable } from "./disable.js";
 import { hook } from "./hook.js";
@@ -45,8 +45,8 @@ export async function main(argv = process.argv.slice(2), options = {}) {
                 return await login(rest, ctx);
             case "locallm":
                 return await locallm(rest, ctx);
-            case "allow":
-                return allow(rest, ctx);
+            case "enable":
+                return enable(rest, ctx);
             case "disable":
                 return disable(rest, ctx);
             case "model":

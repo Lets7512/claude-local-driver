@@ -7,9 +7,9 @@ import { existsSync, readFileSync } from "node:fs";
 import { isAbsolute, join, relative, resolve } from "node:path";
 import { DriverError, } from "../domain.js";
 import { addAllowCommand, loadConfig } from "../config/index.js";
-import { consentGate } from "../consent/index.js";
+import { currentRoute } from "../consent/index.js";
 import { parsePlan, inlinePlanSource, selectGroups } from "../plan/index.js";
-import { NO_SUMMARY, failBlock, renderConsent, renderJob } from "../report/index.js";
+import { NO_SUMMARY, failBlock, renderJob } from "../report/index.js";
 import { chain, escalationSkip, modelName, recordSpend, routeModels, runRouted, tierModel, usedBalance, } from "../routing/index.js";
 import { envFailure, errorTail, runVerify, verifyCommands } from "../verify/index.js";
 import { canAlwaysAllow, commandPrefix, isHardDenied, projectScripts, workerRuleset, } from "../permissions/index.js";
@@ -1037,18 +1037,7 @@ export async function delegate(req, ctx) {
     catch (err) {
         return failBlock(err.message);
     }
-    let route;
-    try {
-        const gate = consentGate(root, ctx.provider.provider);
-        if (gate.kind === "block")
-            return renderConsent(gate.record);
-        if (gate.kind === "fail")
-            return failBlock(gate.reason);
-        route = gate.route;
-    }
-    catch (err) {
-        return failBlock(err.message);
-    }
+    const route = currentRoute(root, ctx.provider.provider);
     const brief = resolveBrief(root, req.brief);
     if (brief.error !== undefined)
         return failBlock(brief.error);

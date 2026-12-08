@@ -16,6 +16,7 @@ import { workspaceRoot } from "../workspace/index.js";
 const USAGE = "usage: claude-local-driver hook [on | off]";
 const STATE = ".claude-local-driver";
 const EDIT_TOOLS = {
+    Read: true,
     Edit: true,
     Write: true,
     MultiEdit: true,
@@ -224,15 +225,17 @@ export function guard(raw, ctx) {
         if (!existsSync(flag(root)))
             return undefined;
         const body = isPlainObject(input.tool_input) ? input.tool_input : {};
-        const reason = tool === "Bash"
-            ? typeof body.command === "string"
-                ? bashCheck(input, root, body.command)
-                : undefined
-            : tool === "apply_patch"
+        const reason = tool === "Read"
+            ? "Local-model mode is enabled: use mcp__claude-local-driver__research instead of Read."
+            : tool === "Bash"
                 ? typeof body.command === "string"
-                    ? patchCheck(input, root, body.command)
+                    ? bashCheck(input, root, body.command)
                     : undefined
-                : fileCheck(input, root, body);
+                : tool === "apply_patch"
+                    ? typeof body.command === "string"
+                        ? patchCheck(input, root, body.command)
+                        : undefined
+                    : fileCheck(input, root, body);
         if (reason === undefined)
             return undefined;
         return JSON.stringify({

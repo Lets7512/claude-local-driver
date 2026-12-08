@@ -7,7 +7,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "r=$(git rev-parse --show-toplevel 2>/dev/null) && { [ -f \"$r/.claude-local-driver/hook.json\" ] || [ -f \"$r/.claude-local-driver/hook/takeover\" ]; } && node \"${CLAUDE_PLUGIN_ROOT}/bin/cli.mjs\" hook guard; exit 0",
+            "command": "node \"${CLAUDE_PLUGIN_ROOT}/bin/cli.mjs\" hook guard; exit 0",
             "timeout": 60
           }
         ]

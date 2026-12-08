@@ -1,12 +1,10 @@
 /**
  * `claude-local-driver disable`: revert this workspace back to normal mode by
- * revoking consent (`.claude-local-driver/consent.json`) and turning off the
- * edit guard (`.claude-local-driver/hook.json`).
+ * turning off the local-model guard (`.claude-local-driver/hook.json`).
  */
 
 import { existsSync, rmSync } from "node:fs";
 import { join, resolve } from "node:path";
-import { consentPath } from "../consent/index.js";
 import { redact } from "../util/text.js";
 import { workspaceRoot } from "../workspace/index.js";
 import type { CliContext } from "./index.js";
@@ -52,22 +50,14 @@ export function disable(args: string[], ctx: CliContext): number {
     }
   }
 
-  const consentFile = consentPath(root);
   const hookFile = join(root, ".claude-local-driver", "hook.json");
-  const hadConsent = existsSync(consentFile);
   const hadHook = existsSync(hookFile);
-
-  rmSync(consentFile, { force: true });
   rmSync(hookFile, { force: true });
 
-  if (!hadConsent && !hadHook) {
-    out(`✓ ${root}: already in normal mode (no consent or edit guard active)`);
+  if (!hadHook) {
+    out(`✓ ${root}: already in normal mode`);
     return 0;
   }
-  const removed = [
-    ...(hadConsent ? ["consent revoked"] : []),
-    ...(hadHook ? ["edit guard off"] : []),
-  ];
-  out(`✓ ${root}: reverted to normal mode (${removed.join(", ")})`);
+  out(`✓ ${root}: reverted to normal mode (local-model guard off)`);
   return 0;
 }

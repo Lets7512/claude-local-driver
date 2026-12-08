@@ -31,10 +31,10 @@ import type {
   TurnResult,
 } from "../domain.js";
 import { loadConfig } from "../config/index.js";
-import { consentGate } from "../consent/index.js";
+import { currentRoute } from "../consent/index.js";
 import { RecordWriter, isLiveJob, records } from "../jobs/index.js";
 import { projectScripts, researchRuleset } from "../permissions/index.js";
-import { failBlock, renderConsent, renderResearch } from "../report/index.js";
+import { failBlock, renderResearch } from "../report/index.js";
 import { chain, modelName, runRouted } from "../routing/index.js";
 import { checkAllows } from "../verify/index.js";
 import {
@@ -173,16 +173,7 @@ export async function research(input: ResearchInput, ctx: ResearchContext): Prom
     return failBlock((err as Error).message);
   }
 
-  let route: Route;
-  try {
-    const gate = consentGate(root, ctx.provider.provider);
-    if (gate.kind === "block") return renderConsent(gate.record);
-    if (gate.kind === "fail") return failBlock(gate.reason);
-    route = gate.route;
-  } catch (err) {
-    return failBlock((err as Error).message);
-  }
-
+  const route = currentRoute(root, ctx.provider.provider);
   const question = input.question.trim();
   if (question.length === 0) return failBlock("a research question is required");
 

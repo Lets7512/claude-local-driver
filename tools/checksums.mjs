@@ -53,7 +53,7 @@ const FILES = [
   ".mcp.json",
   "codex.mcp.json",
   "hooks/hooks.json",
-  "skills/allow/SKILL.md",
+  "skills/enable/SKILL.md",
   "skills/clean/SKILL.md",
   "skills/disable/SKILL.md",
   "skills/hook/SKILL.md",

@@ -19,6 +19,7 @@ import type { CliContext } from "./index.js";
 const USAGE = "usage: claude-local-driver hook [on | off]";
 const STATE = ".claude-local-driver";
 const EDIT_TOOLS: Record<string, true> = {
+  Read: true,
   Edit: true,
   Write: true,
   MultiEdit: true,
@@ -240,7 +241,9 @@ export function guard(raw: string, ctx: CliContext): string | undefined {
     if (!existsSync(flag(root))) return undefined;
     const body = isPlainObject(input.tool_input) ? input.tool_input : {};
     const reason =
-      tool === "Bash"
+      tool === "Read"
+        ? "Local-model mode is enabled: use mcp__claude-local-driver__research instead of Read."
+        : tool === "Bash"
         ? typeof body.command === "string"
           ? bashCheck(input, root, body.command)
           : undefined

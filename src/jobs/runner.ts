@@ -31,9 +31,9 @@ import {
   type VerifyRun,
 } from "../domain.js";
 import { addAllowCommand, loadConfig } from "../config/index.js";
-import { consentGate } from "../consent/index.js";
+import { currentRoute } from "../consent/index.js";
 import { parsePlan, inlinePlanSource, selectGroups } from "../plan/index.js";
-import { NO_SUMMARY, failBlock, renderConsent, renderJob } from "../report/index.js";
+import { NO_SUMMARY, failBlock, renderJob } from "../report/index.js";
 import {
   chain,
   escalationSkip,
@@ -1176,16 +1176,7 @@ export async function delegate(req: DelegateRequest, ctx: DelegateContext): Prom
     return failBlock((err as Error).message);
   }
 
-  let route: Route;
-  try {
-    const gate = consentGate(root, ctx.provider.provider);
-    if (gate.kind === "block") return renderConsent(gate.record);
-    if (gate.kind === "fail") return failBlock(gate.reason);
-    route = gate.route;
-  } catch (err) {
-    return failBlock((err as Error).message);
-  }
-
+  const route = currentRoute(root, ctx.provider.provider);
   const brief = resolveBrief(root, req.brief);
   if (brief.error !== undefined) return failBlock(brief.error);
   const source = resolveSource(root, req.source);

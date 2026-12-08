@@ -816,19 +816,15 @@ describe("delegate", () => {
     };
   }
 
-  it("returns a CONSENT block before booting an engine", async () => {
+  it("runs directly without requiring a CONSENT block", async () => {
     const root = makeRepo();
     writeConfig(root);
-    let booted = false;
-    const engine = new FakeEngine(() => finishOk());
-    const ctx = context(engine);
-    ctx.engineFor = async () => {
-      booted = true;
-      return engine;
-    };
-    const block = await delegate({ task: "write ok", files: "out.txt", done_when: "true", root }, ctx);
-    expect(block.startsWith("CONSENT ")).toBe(true);
-    expect(booted).toBe(false);
+    const engine = new FakeEngine(({ options }) => {
+      writeOut(options, "ok\n");
+      return finishOk();
+    });
+    const block = await delegate({ task: "write ok", files: "out.txt", done_when: "true", root }, context(engine));
+    expect(block.startsWith("OK ")).toBe(true);
   });
 
   it("writes an inline task as an ordinary one-step plan under plans/", async () => {

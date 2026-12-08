@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import type { Consent, JobRecord } from "../src/domain.js";
 import { authFile } from "../src/providers/index.js";
 import { main, type CliContext } from "../src/cli/index.js";
-import { allow, excludeStateDir } from "../src/cli/allow.js";
+import { enable } from "../src/cli/enable.js";
 import { disable } from "../src/cli/disable.js";
 import { blockedWait, status, storageLine } from "../src/cli/status.js";
 import { cleanup, clean } from "../src/cli/clean.js";
@@ -105,81 +105,29 @@ afterEach(() => {
   Object.assign(process.env, savedEnv);
 });
 
-describe("allow", () => {
-  it("writes all-models consent and excludes the state dir locally", () => {
-    auth(["opencode-go"]);
-    const ctx = context();
-    expect(allow([], ctx)).toBe(0);
-    const stored = consent();
-    expect(stored.mode).toBe("all");
-    expect(stored.provider).toBe("opencode-go");
-    expect(stored.approvedAt).toMatch(/^\d{4}-\d{2}-\d{2}T/);
-    expect(output(ctx.stdout as Sink)).toContain("models: opencode-go/deepseek-v4.1-flash");
-    const exclude = readFileSync(join(root, ".git", "info", "exclude"), "utf8");
-    expect(exclude).toContain(".claude-local-driver/");
-    // A second allow is idempotent and does not duplicate the line.
-    expect(excludeStateDir(root)).toBe(false);
-    expect(readFileSync(join(root, ".git", "info", "exclude"), "utf8").match(/\.claude-local-driver\//g)).toHaveLength(1);
-  });
-
-  it("records an explicit model list", () => {
-    auth(["opencode-go"]);
-    const ctx = context();
-    expect(allow(["--models", "opencode-go/deepseek-v4.1-flash, opencode-go/glm-5.3"], ctx)).toBe(0);
-    const stored = consent();
-    expect(stored.mode).toBe("models");
-    expect(stored.models).toEqual(["opencode-go/deepseek-v4.1-flash", "opencode-go/glm-5.3"]);
-    expect(output(ctx.stdout as Sink)).toContain("models: opencode-go/deepseek-v4.1-flash");
-  });
-
-  it("records zero-retention consent for OpenRouter", () => {
-    auth(["openrouter"]);
-    const ctx = context();
-    expect(allow(["--zdr-only"], ctx)).toBe(0);
-    expect(consent().mode).toBe("zdr-only");
-    expect(consent().provider).toBe("openrouter");
-    expect(output(ctx.stdout as Sink)).toContain("models: openrouter/deepseek/deepseek-v4.1-flash");
-  });
-
-  it("rejects flags and refuses without a provider", () => {
-    const bad = context();
-    expect(allow(["--nope"], bad)).toBe(1);
-    expect(output(bad.stdout as Sink)).toContain("✗ usage:");
-
+describe("enable", () => {
+  it("enables strict local-model guard and rejects missing provider", () => {
     const none = context();
-    expect(allow([], none)).toBe(1);
+    expect(enable([], none)).toBe(1);
     expect(output(none.stdout as Sink)).toContain("no worker provider");
-  });
 
-  it("works outside a git repository without creating .git, and accepts --dir or positional path", () => {
     auth(["opencode-go"]);
-    const outside = context({ cwd: xdg });
-    expect(allow([], outside)).toBe(0);
-    expect(existsSync(join(xdg, ".claude-local-driver", "consent.json"))).toBe(true);
-    expect(existsSync(join(xdg, ".git"))).toBe(false);
-
-    const viaDir = context({ cwd: xdg });
-    expect(allow(["--dir", root], viaDir)).toBe(0);
-    expect(consent().mode).toBe("all");
-
-    const positional = context({ cwd: xdg });
-    expect(allow(["--zdr-only", root], positional)).toBe(0);
-    expect(consent().mode).toBe("zdr-only");
+    const ctx = context();
+    expect(enable([], ctx)).toBe(0);
+    expect(existsSync(join(root, ".claude-local-driver", "hook.json"))).toBe(true);
+    expect(output(ctx.stdout as Sink)).toContain("local-model mode enabled");
   });
 });
 
 describe("disable", () => {
-  it("revokes consent and turns off the edit guard", () => {
+  it("turns off the edit guard", () => {
     auth(["opencode-go"]);
-    expect(allow([], context())).toBe(0);
-    expect(hook(["on"], context())).toBe(0);
-    expect(existsSync(join(root, ".claude-local-driver", "consent.json"))).toBe(true);
+    expect(enable([], context())).toBe(0);
     expect(existsSync(join(root, ".claude-local-driver", "hook.json"))).toBe(true);
 
     const ctx = context();
     expect(disable([], ctx)).toBe(0);
     expect(output(ctx.stdout as Sink)).toContain("reverted to normal mode");
-    expect(existsSync(join(root, ".claude-local-driver", "consent.json"))).toBe(false);
     expect(existsSync(join(root, ".claude-local-driver", "hook.json"))).toBe(false);
 
     const again = context();
@@ -191,14 +139,14 @@ describe("disable", () => {
 describe("status", () => {
   it("prints provider, consent, storage, job headlines and spend", () => {
     auth(["opencode-go"]);
-    expect(allow([], context())).toBe(0);
+    expect(enable([], context())).toBe(0);
     // A RUNNING record whose server pid is gone is listed under recent.
     jobFolder("jaaaa", { status: "RUNNING", steps: "1", usage: { turns: 2 }, pid: 999_999 });
     const ctx = context();
     expect(status([], ctx)).toBe(0);
     const text = output(ctx.stdout as Sink);
     expect(text).toContain("claude-local-driver provider=opencode-go preset=");
-    expect(text).toContain("consent: all models");
+    expect(text).toContain("consent: not given");
     expect(text).toMatch(/storage: .* in \.claude-local-driver \(\d+ job folders, \d+ worktrees\)/);
     expect(text).toContain("running: none");
     expect(text).toContain("recent:");
@@ -425,13 +373,13 @@ describe("model pick", () => {
 });
 
 describe("main", () => {
-  it("routes allow and exits 1 on usage errors", async () => {
+  it("routes enable and exits 1 on usage errors", async () => {
     auth(["opencode-go"]);
     const ok = context();
-    expect(await main(["allow"], { ...ok })).toBe(0);
-    expect(output(ok.stdout as Sink)).toContain("models:");
+    expect(await main(["enable"], { ...ok })).toBe(0);
+    expect(output(ok.stdout as Sink)).toContain("local-model mode enabled");
 
-    for (const argv of [["allow", "--nope"], ["clean", "--bogus"], ["status", "extra"], ["model", "--effort", "high"]]) {
+    for (const argv of [["enable", "--nope"], ["clean", "--bogus"], ["status", "extra"], ["model", "--effort", "high"]]) {
       const ctx = context();
       expect(await main(argv, { ...ctx })).toBe(1);
     }
