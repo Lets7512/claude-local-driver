@@ -1,6 +1,6 @@
 {
   "name": "claude-local-driver",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "A local-first driver that hands code changes to a cheap or local model while Claude Code plans, reviews and keeps the final say.",
   "type": "module",
   "license": "MIT",
@@ -37,9 +37,6 @@
     "@modelcontextprotocol/sdk": "^1.32.1",
     "@opencode-ai/sdk": "1.19.0",
     "zod": "^4.6.7"
-  },
-  "optionalDependencies": {
-    "opencode-ai": "1.19.0"
   },
   "devDependencies": {
     "@types/node": "^24.10.1",

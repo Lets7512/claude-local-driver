@@ -1,3 +1,3 @@
-## 0.1.1 (2026-12-08)
+## 0.1.2 (2026-12-08)
 
-- **Login command in messages:** the no-provider hint now uses the GitHub installer with npm 12's `--allow-git=all`, and the docs give the clone fallback.
+- **Slimmer first run:** the plugin no longer installs the OpenCode binary package (~300 MB). The engine fetches the pinned server through `npx` on the first job, or uses a local install when one is present. First-run dependencies are now ~80 MB.
