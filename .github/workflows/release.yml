@@ -35,7 +35,8 @@ jobs:
         run: |
           mkdir -p release
           npm pack --pack-destination release
-          tar -czf release/claude-local-driver-plugin.tgz \
+          V="${GITHUB_REF_NAME#v}"
+          tar -czf "release/claude-local-driver-plugin-$V.tgz" \
             dist skills hooks .claude-plugin .codex-plugin .omp-plugin \
             plugin.json .mcp.json codex.mcp.json README.md LICENSE CHANGELOG.md
       - name: Extract release notes
