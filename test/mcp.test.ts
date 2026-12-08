@@ -7,7 +7,6 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
 import type { Provider, Route, Engine } from "../src/domain.js";
-import { OPENCODE_PIN } from "../src/engine/index.js";
 import { buildServer, hostInstructions, instructions, type McpDeps, type McpServer } from "../src/mcp/index.js";
 
 const PROVIDER: Provider = { provider: "openrouter", via: "login" };
@@ -157,7 +156,7 @@ describe("buildServer", () => {
     });
     const text = textOf(await client.callTool({ name: "ping", arguments: {} }));
     expect(text).toContain("OK claude-local-driver 9.9.9");
-    expect(text).toContain(`opencode=${OPENCODE_PIN}`);
+    expect(text).toContain("engine=pi");
     expect(text).toContain("provider=openrouter via=login");
     expect(text).toContain(`root=${dir}`);
     expect(booted).toBe(1);

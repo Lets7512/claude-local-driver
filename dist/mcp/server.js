@@ -13,7 +13,7 @@ import { modelWarnings, presetHere } from "../consent/index.js";
 import { delegate as runDelegate, jobsTool as runJobs, landJobs as runLand, recoverJobs, replyTool as runReply, } from "../jobs/index.js";
 import { NO_PROVIDER, detectProvider } from "../providers/index.js";
 import { failBlock } from "../report/index.js";
-import { OPENCODE_PIN, createOpencodeEngine, createPiEngine, findPiBinary } from "../engine/index.js";
+import { createPiEngine } from "../engine/index.js";
 import { callRoot, workspaceRoot } from "../workspace/index.js";
 import { createLogger, IdGenerator, SystemClock } from "../util/index.js";
 import { redact } from "../util/text.js";
@@ -122,23 +122,12 @@ export function buildServer(deps = {}) {
         prepareRoot(dir);
         return dir;
     };
-    /** One worker engine per process: prefers `pi` when installed (faster/lighter), else OpenCode. */
+    /** One Pi worker engine per process. */
     const ensureEngine = async (root, provider, route) => {
         if (deps.engineFor !== undefined)
             return deps.engineFor(root, route);
         if (engine === undefined) {
-            const preferOpencode = env.CLD_ENGINE === "opencode";
-            if (!preferOpencode && findPiBinary(env) !== undefined) {
-                engine = await createPiEngine({ root, provider, ...(route === undefined ? {} : { route }), env });
-            }
-            else {
-                engine = await createOpencodeEngine({
-                    root,
-                    provider,
-                    ...(route === undefined ? {} : { route }),
-                    ...(deps.env === undefined ? {} : { env: deps.env }),
-                });
-            }
+            engine = await createPiEngine({ root, provider, ...(route === undefined ? {} : { route }), env });
         }
         return engine;
     };
@@ -180,7 +169,7 @@ export function buildServer(deps = {}) {
             const dir = root === undefined ? resolve(baseCwd) : callRoot(root);
             await ensureEngine(dir, provider);
             const preset = presetHere(provider.provider, dir);
-            return text(withWarnings(`OK claude-local-driver ${version} opencode=${OPENCODE_PIN} provider=${provider.provider} via=${provider.via} preset=${preset} root=${dir}`, provider, dir));
+            return text(withWarnings(`OK claude-local-driver ${version} engine=pi provider=${provider.provider} via=${provider.via} preset=${preset} root=${dir}`, provider, dir));
         }
         catch (err) {
             return text(failBlock(messageOf(err)));

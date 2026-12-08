@@ -212,13 +212,13 @@ async function liveCheck(provider, ctx) {
     if (ctx.env.CLD_NO_LIVE_CHECK === "1")
         return { ok: true, line: "key saved; live check skipped" };
     try {
-        const { createOpencodeEngine, tryOpencodeBinary } = await import("../engine/index.js");
-        if (tryOpencodeBinary() === undefined && ctx.env.CLD_OPENCODE_URL === undefined) {
-            return { ok: true, line: "key saved; live check skipped (opencode downloads on first job)" };
+        const { createPiEngine, findPiBinary } = await import("../engine/index.js");
+        if (findPiBinary(ctx.env) === undefined) {
+            return { ok: true, line: "key saved; live check skipped (pi binary not found)" };
         }
         const config = loadConfig(ctx.cwd);
         const route = fullRoute(provider, effectiveModels(provider, { preset: config.preset, models: config.models }, ctx.env), ctx.env);
-        const engine = await createOpencodeEngine({
+        const engine = await createPiEngine({
             root: ctx.cwd,
             env: ctx.env,
             provider: { provider, via: provider === "local" || provider === "ollama" ? "config" : "login" },

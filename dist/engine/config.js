@@ -12,7 +12,6 @@ import { dirname, join } from "node:path";
 import { DriverError } from "../domain.js";
 import { localServer, ollamaEndpoint } from "../config/index.js";
 import { modelName, routeModels } from "../routing/index.js";
-import { OPENCODE_PIN } from "./binary.js";
 export const WORKER_AGENT = "claude-local-driver-worker";
 export const RESEARCH_AGENT = "claude-local-driver-research";
 export const WORKER_PROMPT = `---
@@ -124,7 +123,7 @@ function seedConfigInstall(dir) {
         name: "claude-local-driver-opencode",
         lockfileVersion: 3,
         requires: true,
-        packages: { "": { dependencies: { "@opencode-ai/plugin": OPENCODE_PIN } } },
+        packages: { "": { dependencies: {} } },
     }));
 }
 /** Write the agents, finish tool, secrets plugin, config and install seeds into `dir`. */
