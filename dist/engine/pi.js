@@ -152,6 +152,33 @@ class PiSession {
         this.proc = proc;
         this.options = options;
         this.currentModel = options.model;
+        let stderrTail = "";
+        proc.stderr?.on("data", (chunk) => {
+            const text = typeof chunk === "string" ? chunk : chunk.toString("utf8");
+            stderrTail = (stderrTail + text).slice(-2000);
+        });
+        proc.on("exit", (code) => {
+            this.closed = true;
+            const detail = stderrTail.trim() ? `: ${stderrTail.trim().split("\n").slice(-3).join(" | ")}` : "";
+            for (const pending of this.pendingResponses.values()) {
+                pending.reject(new Error(`pi exited (${code ?? "signal"})${detail}`));
+            }
+            this.pendingResponses.clear();
+            if (this.activeTurn !== undefined) {
+                const turn = this.activeTurn;
+                this.activeTurn = undefined;
+                if (turn.signal && turn.onAbort)
+                    turn.signal.removeEventListener("abort", turn.onAbort);
+                turn.resolve({
+                    text: turn.text,
+                    ...(turn.finish ? { finish: turn.finish } : {}),
+                    ...(turn.error ? { error: turn.error } : turn.interrupted ? {} : { error: `pi exited (${code ?? "signal"})${detail}` }),
+                    ...(turn.httpStatus !== undefined ? { httpStatus: turn.httpStatus } : {}),
+                    ...(turn.limit ? { limit: turn.limit } : {}),
+                    ...(turn.interrupted ? { interrupted: true } : {}),
+                });
+            }
+        });
         proc.stdout.on("data", (chunk) => {
             this.buffer += typeof chunk === "string" ? chunk : chunk.toString("utf8");
             for (;;) {
@@ -391,13 +418,24 @@ class PiSession {
             };
             this.activeTurn = { resolve, text: "", signal, onAbort };
             signal?.addEventListener("abort", onAbort, { once: true });
-            void this.request({ type: "prompt", message: text }).catch((err) => {
+            void this.request({ type: "prompt", message: text })
+                .then((res) => {
+                const data = isRecord(res.data) ? res.data : undefined;
+                if (data?.disposition === "handled" && this.activeTurn) {
+                    const turn = this.activeTurn;
+                    this.activeTurn = undefined;
+                    if (signal)
+                        signal.removeEventListener("abort", onAbort);
+                    turn.resolve({ text: turn.text });
+                }
+            })
+                .catch((err) => {
                 if (this.activeTurn) {
                     const turn = this.activeTurn;
                     this.activeTurn = undefined;
                     if (signal)
                         signal.removeEventListener("abort", onAbort);
-                    turn.resolve({ text: "", error: err.message });
+                    turn.resolve({ text: turn.text, error: err.message });
                 }
             });
         });

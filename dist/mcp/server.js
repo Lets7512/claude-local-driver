@@ -152,6 +152,29 @@ export function buildServer(deps = {}) {
             .sendNotification({ method: "notifications/progress", params: { progressToken, progress: turns, message } })
             .catch(() => undefined);
     };
+    /** Keep Claude Code's 120s no-output watchdog happy with a periodic heartbeat. */
+    const withHeartbeat = async (extra, fn) => {
+        const progressToken = extra._meta?.progressToken;
+        if (progressToken === undefined)
+            return fn();
+        let tick = 0;
+        const timer = setInterval(() => {
+            tick += 1;
+            void extra
+                .sendNotification({
+                method: "notifications/progress",
+                params: { progressToken, progress: tick, message: "worker running…" },
+            })
+                .catch(() => undefined);
+        }, 15_000);
+        timer.unref?.();
+        try {
+            return await fn();
+        }
+        finally {
+            clearInterval(timer);
+        }
+    };
     const jobContext = (root, extra) => ({
         root,
         clock,
@@ -233,7 +256,7 @@ export function buildServer(deps = {}) {
                 ...(extra.signal === undefined ? {} : { signal: extra.signal }),
             };
             const run = deps.delegate ?? runDelegate;
-            return text(withWarnings(withHint(await run(req, ctx), root), provider, root));
+            return text(withWarnings(withHint(await withHeartbeat(extra, () => run(req, ctx)), root), provider, root));
         }
         catch (err) {
             return text(failBlock(messageOf(err)));
