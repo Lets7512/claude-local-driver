@@ -17,7 +17,7 @@ export function providerLabel(id) {
     return LABELS.get(id) ?? id;
 }
 /** The command that saves a login and writes the provider blocks. */
-export const LOGIN_COMMAND = "npx -y github:Lets7512/claude-local-driver login";
+export const LOGIN_COMMAND = "npx -y --allow-git=all github:Lets7512/claude-local-driver login";
 /** The exact `FAIL` line returned when no worker provider is usable. */
 export const NO_PROVIDER = `FAIL reason: no worker provider; run ${LOGIN_COMMAND}`;
 //# sourceMappingURL=registry.js.map

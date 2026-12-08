@@ -13,7 +13,7 @@ The driver server runs the checks itself; only proven work lands, uncommitted.
 [![Codex plugin](https://img.shields.io/badge/Codex-plugin-111?style=flat-square)](docs/install.md#codex)
 [![omp plugin](https://img.shields.io/badge/omp-plugin-f86b1d?style=flat-square)](docs/install.md#omp)
 [![Tests](https://img.shields.io/github/actions/workflow/status/Lets7512/claude-local-driver/test.yml?branch=main&style=flat-square&label=tests)](https://github.com/Lets7512/claude-local-driver/actions/workflows/test.yml)
-[![Version](https://img.shields.io/badge/version-0.1.0-111?style=flat-square)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-0.1.1-111?style=flat-square)](CHANGELOG.md)
 [![License: MIT](https://img.shields.io/badge/license-MIT-111?style=flat-square)](LICENSE)
 [![Node ≥20](https://img.shields.io/badge/node-%E2%89%A520-111?style=flat-square)](https://nodejs.org)
 
@@ -104,7 +104,7 @@ claude plugin install claude-local-driver@claude-local-driver
 Set up a provider from a terminal. From a plugin install:
 
 ```bash
-npx -y github:Lets7512/claude-local-driver login
+npx -y --allow-git=all github:Lets7512/claude-local-driver login
 ```
 
 From a working copy:

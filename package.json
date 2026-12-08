@@ -1,6 +1,6 @@
 {
   "name": "claude-local-driver",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "A local-first driver that hands code changes to a cheap or local model while Claude Code plans, reviews and keeps the final say.",
   "type": "module",
   "license": "MIT",

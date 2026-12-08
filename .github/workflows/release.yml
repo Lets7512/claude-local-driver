@@ -57,7 +57,7 @@ jobs:
             release/*.tgz
           fail_on_unmatched_files: true
       - name: Publish to npm when a token is configured
-        if: ${{ secrets.NPM_TOKEN != '' }}
         env:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+        if: env.NODE_AUTH_TOKEN != ''
         run: npm publish --access public

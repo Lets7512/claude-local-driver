@@ -58,7 +58,7 @@ without a build. If you change `src/`, rerun `npm run bundle`.
 From a terminal, without a clone:
 
 ```bash
-npx -y github:Lets7512/claude-local-driver login
+npx -y --allow-git=all github:Lets7512/claude-local-driver login
 ```
 
 Or from a working copy:
