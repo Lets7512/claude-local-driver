@@ -17,8 +17,9 @@ Research runs read-only in a throwaway worktree and sends the same kind of conte
 
 ## What never leaves
 
-- API keys: the plugin never reads them. They live in OpenCode's credential store; the generated
-  config references `{env:NAME}` or `{file:PATH}` only.
+- API keys: they live in OpenCode's credential store, or — for a custom endpoint — in the `0600`
+  file `locallm` writes beside the user config. The generated engine config references
+  `{env:NAME}` or `{file:PATH}` only; no key is printed, logged, or returned to Claude.
 - `.env*` files: unreadable by the read tool, and grep results have those matches cut out.
 - Anything outside the repository: `external_directory` is denied.
 - Prompts and job records: local, under `.claude-local-driver/`, except for the code the worker reads.
@@ -36,6 +37,7 @@ Every tool result and every driver-written log passes a redactor that strips key
 | `<repo>/.claude-local-driver/jobs/<id>/` | request, events, diff, result | 7 days |
 | `<repo>/.claude-local-driver/worktrees/<id>/` | unlanded worktree | 2 days after it ended |
 | `~/.config/claude-local-driver/config.json` | provider choice, models, presets | until changed |
+| `~/.config/claude-local-driver/local-key` | a key typed into `locallm`, mode 0600 | until `locallm` or `login` rewrites it |
 | `~/.local/state/claude-local-driver/spend.jsonl` | per-model cost lines | not pruned |
 | OpenCode `auth.json` | provider keys | managed by OpenCode |
 

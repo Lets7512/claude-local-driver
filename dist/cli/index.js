@@ -8,6 +8,7 @@
 import { allow } from "./allow.js";
 import { clean } from "./clean.js";
 import { hook } from "./hook.js";
+import { locallm } from "./locallm.js";
 import { login } from "./login.js";
 import { model } from "./model.js";
 import { provider } from "./provider.js";
@@ -41,6 +42,8 @@ export async function main(argv = process.argv.slice(2), options = {}) {
                 return await serve();
             case "login":
                 return await login(rest, ctx);
+            case "locallm":
+                return await locallm(rest, ctx);
             case "allow":
                 return allow(rest, ctx);
             case "model":

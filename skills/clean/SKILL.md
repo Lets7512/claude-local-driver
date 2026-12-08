@@ -3,9 +3,9 @@ name: clean
 description: Remove old driver job folders and unlanded worktrees according to this repository's retention settings.
 argument-hint: "[--all]"
 disable-model-invocation: true
-allowed-tools: Bash(node "$CLAUDE_PLUGIN_ROOT/bin/cli.mjs" clean) Bash(node "$CLAUDE_PLUGIN_ROOT/bin/cli.mjs" clean --all)
+allowed-tools: Bash(npx -y --allow-git=all github:Lets7512/claude-local-driver clean) Bash(npx -y --allow-git=all github:Lets7512/claude-local-driver clean --all)
 ---
 
-!`node "$CLAUDE_PLUGIN_ROOT/bin/cli.mjs" clean $ARGUMENTS`
+!`npx -y --allow-git=all github:Lets7512/claude-local-driver clean $ARGUMENTS`
 
 Report removed and kept counts in one line.

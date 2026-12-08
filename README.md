@@ -13,7 +13,7 @@ The driver server runs the checks itself; only proven work lands, uncommitted.
 [![Codex plugin](https://img.shields.io/badge/Codex-plugin-111?style=flat-square)](docs/install.md#codex)
 [![omp plugin](https://img.shields.io/badge/omp-plugin-f86b1d?style=flat-square)](docs/install.md#omp)
 [![Tests](https://img.shields.io/github/actions/workflow/status/Lets7512/claude-local-driver/test.yml?branch=main&style=flat-square&label=tests)](https://github.com/Lets7512/claude-local-driver/actions/workflows/test.yml)
-[![Version](https://img.shields.io/badge/version-0.1.2-111?style=flat-square)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-0.1.3-111?style=flat-square)](CHANGELOG.md)
 [![License: MIT](https://img.shields.io/badge/license-MIT-111?style=flat-square)](LICENSE)
 [![Node ≥20](https://img.shields.io/badge/node-%E2%89%A520-111?style=flat-square)](https://nodejs.org)
 
@@ -179,12 +179,35 @@ The first word decides what Claude does next.
 | `/claude-local-driver:clean` | `$claude-local-driver:clean` | Remove old job folders and unlanded worktrees |
 | `/claude-local-driver:model` | `$claude-local-driver:model` | Main, medium, hard, research, escalation and fallback models |
 | `/claude-local-driver:provider` | `$claude-local-driver:provider` | Switch to another provider you already logged in to |
+| `/claude-local-driver:locallm` | `$claude-local-driver:locallm` | Point the worker at a local or custom OpenAI-compatible endpoint (base URL, model, key) |
 
 Follow a running job in a second terminal:
 
 ```bash
 node bin/cli.mjs watch
 ```
+
+## Local endpoint
+
+Any OpenAI-compatible server works: llama.cpp, LM Studio, vLLM, LiteLLM, Ollama, a gateway, or a
+vendor API. Point the driver at it in one command:
+
+```
+/claude-local-driver:locallm --url http://127.0.0.1:8080/v1 --model qwen2.5-coder
+```
+
+In a terminal, the same command without flags asks for the URL, lists the endpoint's models, and
+prompts for an API key with hidden input:
+
+```bash
+npx -y --allow-git=all github:Lets7512/claude-local-driver locallm
+```
+
+A key typed there is written to a `0600` file beside the user config and referenced as `{file:…}`;
+it is never printed and never reaches Claude. Use `--key-file /abs/path` or `--key-env VAR` to
+reference one that already exists, and `--no-key` for servers that need none. `--context`,
+`--output` and `--input-price`/`--output-price` are optional. The command switches `provider` to
+`local`; run `/claude-local-driver:allow` in each repository afterwards.
 
 ## Settings
 

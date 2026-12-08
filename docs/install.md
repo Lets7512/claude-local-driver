@@ -70,6 +70,16 @@ node bin/cli.mjs login
 Pick a provider, press Enter for the recommended models, paste the key. The key is written to
 OpenCode's credential store, not to this plugin's config and never to chat.
 
+A local or custom OpenAI-compatible endpoint is one command instead:
+
+```bash
+npx -y --allow-git=all github:Lets7512/claude-local-driver locallm
+```
+
+It asks for the base URL, lists the endpoint's models, and takes an optional API key with hidden
+input (the key goes to a `0600` file, never to chat). `/claude-local-driver:locallm --url … --model …`
+does the non-secret part from inside a session.
+
 The worker engine (`opencode-ai` 1.19.x) is resolved locally when installed, or fetched once through
 `npx` when it is not. The first job on a slow connection can take a minute while that happens.
 

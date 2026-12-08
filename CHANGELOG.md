@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.3 (2026-12-08)
+
+- **`/locallm`: any OpenAI-compatible endpoint in one command.** `locallm --url … --model …` writes the user config, lists the endpoint's models when it can, and offers `--key`, `--key-file`, `--key-env` or `--no-key`. A key typed at the hidden prompt is written to a `0600` file and never printed. Context, output and per-million-token prices are optional.
+- **Skills work without a plugin-root variable.** Claude Code did not expand `${CLAUDE_PLUGIN_ROOT}` in a skill's inline shell, so every command skill now runs the released GitHub installer (`npx --allow-git=all github:Lets7512/…`), which also fixes the reported `Cannot find module '/bin/cli.mjs'`.
+
 ## 0.1.2 (2026-12-08)
 
 - **Slimmer first run:** the plugin no longer installs the OpenCode binary package (~300 MB). The engine fetches the pinned server through `npx` on the first job, or uses a local install when one is present. First-run dependencies are now ~80 MB.
