@@ -7,7 +7,7 @@ allowed-tools:
   - Bash(node ${CLAUDE_SKILL_DIR}/../../bin/cli.mjs status)
 ---
 
-!`node "${CLAUDE_SKILL_DIR}/../../bin/cli.mjs" status`
+!`node "${CLAUDE_SKILL_DIR}/../../bin/cli.mjs" status || true`
 
 The plugin is already installed on disk at `${CLAUDE_SKILL_DIR}/../..`.
 Do **not** ask for an API key in chat and do **not** run `npx` or fetch from GitHub.

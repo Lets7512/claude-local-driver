@@ -8,7 +8,7 @@ allowed-tools:
   - Bash(node ${CLAUDE_SKILL_DIR}/../../bin/cli.mjs model *)
 ---
 
-!`node "${CLAUDE_SKILL_DIR}/../../bin/cli.mjs" model $ARGUMENTS`
+!`node "${CLAUDE_SKILL_DIR}/../../bin/cli.mjs" model $ARGUMENTS || true`
 
 If the output above shows model choices or updated config, report it in one line.
 For interactive model selection from a terminal, show the user the exact local command:

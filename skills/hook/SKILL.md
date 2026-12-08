@@ -9,7 +9,7 @@ allowed-tools:
   - Bash(node ${CLAUDE_SKILL_DIR}/../../bin/cli.mjs hook off)
 ---
 
-!`node "${CLAUDE_SKILL_DIR}/../../bin/cli.mjs" hook $ARGUMENTS`
+!`node "${CLAUDE_SKILL_DIR}/../../bin/cli.mjs" hook $ARGUMENTS || true`
 
 Report the new state in one line.
 

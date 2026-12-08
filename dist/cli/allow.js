@@ -14,22 +14,48 @@ import { modelName, routeModels } from "../routing/index.js";
 import { gitResult, projectRoot } from "../workspace/index.js";
 import { ensureDir } from "../util/atomic.js";
 import { redact } from "../util/text.js";
-const USAGE = "usage: claude-local-driver allow [--zdr-only | --models <provider/model,…>]";
+const USAGE = "usage: claude-local-driver allow [--zdr-only | --models <provider/model,…>] [--dir <repo>]";
 /** Parse the flags; `undefined` means a usage error. */
 function parseAllowArgs(args) {
-    if (args.length === 0)
-        return { mode: "all" };
-    if (args.length === 1 && args[0] === "--zdr-only")
-        return { mode: "zdr-only" };
-    if (args.length === 2 && args[0] === "--models") {
-        const models = (args[1] ?? "")
-            .split(",")
-            .map((name) => name.trim())
-            .filter((name) => name.length > 0);
-        if (models.length > 0)
-            return { mode: "models", models };
+    let mode = { mode: "all" };
+    let dir;
+    for (let i = 0; i < args.length; i += 1) {
+        const arg = args[i];
+        if (arg === "--zdr-only") {
+            if (mode.mode !== "all")
+                return undefined;
+            mode = { mode: "zdr-only" };
+        }
+        else if (arg === "--models") {
+            if (mode.mode !== "all")
+                return undefined;
+            const value = args[i + 1];
+            if (value === undefined)
+                return undefined;
+            const models = value
+                .split(",")
+                .map((name) => name.trim())
+                .filter((name) => name.length > 0);
+            if (models.length === 0)
+                return undefined;
+            mode = { mode: "models", models };
+            i += 1;
+        }
+        else if (arg === "--dir" || arg === "--root") {
+            const value = args[i + 1];
+            if (value === undefined || !value.trim())
+                return undefined;
+            dir = value.trim();
+            i += 1;
+        }
+        else if (arg !== undefined && !arg.startsWith("-") && dir === undefined) {
+            dir = arg;
+        }
+        else {
+            return undefined;
+        }
     }
-    return undefined;
+    return { mode, ...(dir === undefined ? {} : { dir }) };
 }
 /**
  * Keep `.claude-local-driver/` out of `git status` through the repository-local
@@ -62,8 +88,8 @@ export function allow(args, ctx) {
     const out = (line) => {
         ctx.stdout.write(`${redact(line)}\n`);
     };
-    const mode = parseAllowArgs(args);
-    if (mode === undefined) {
+    const parsed = parseAllowArgs(args);
+    if (parsed === undefined) {
         out(`✗ ${USAGE}`);
         return 1;
     }
@@ -72,14 +98,24 @@ export function allow(args, ctx) {
         out(`✗ no worker provider; run ${LOGIN_COMMAND} first`);
         return 1;
     }
-    const root = projectRoot(ctx.cwd);
+    const target = parsed.dir ?? ctx.cwd;
+    let root;
+    try {
+        root = projectRoot(target);
+    }
+    catch (err) {
+        // In some Claude Code sessions (opened in ~) cwd is not a repository yet; fall back cleanly.
+        out(`✗ ${err.message}`);
+        out("  hint: cd into your git repository, or pass the repository path: /claude-local-driver:allow <path>");
+        return 1;
+    }
     const consent = {
-        ...mode,
+        ...parsed.mode,
         provider: provider.provider,
         approvedAt: new Date().toISOString(),
     };
     writeConsent(root, consent);
-    const shown = mode.mode === "models" ? `${mode.models?.length ?? 0} model(s)` : `${mode.mode} models`;
+    const shown = parsed.mode.mode === "models" ? `${parsed.mode.models?.length ?? 0} model(s)` : `${parsed.mode.mode} models`;
     out(`✓ ${root}: code may go to ${providerLabel(provider.provider)} (${shown})`);
     // The same gate delegate runs, so what this prints is what jobs will run.
     for (const line of gateLines(root, provider.provider))

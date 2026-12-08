@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.6 (2026-12-08)
+
+- **Graceful `/allow` outside a git repository (issue #2):** skills no longer abort prompt expansion when a command exits 1 (`|| true` in inline bash), `allow` prints a clear hint instead of throwing when Claude Code's shell `cwd` is `~`, and `allow` now accepts an explicit repository path (`--dir <repo>` or positional `<repo>`).
+
 ## 0.1.5 (2026-12-08)
 
 - **Zero runtime dependencies & instant skills/login:** removed `zod`, `@modelcontextprotocol/sdk`, and `@opencode-ai/sdk` from runtime dependencies (`dependencies: {}`) via a built-in JSON-RPC 2.0 MCP server/stdio transport and a built-in OpenCode HTTP/SSE client. Deleted `bin/ensure.mjs` (no startup `npm install` or `.deps.lock` hang).

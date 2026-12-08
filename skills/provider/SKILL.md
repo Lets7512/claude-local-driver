@@ -8,7 +8,7 @@ allowed-tools:
   - Bash(node ${CLAUDE_SKILL_DIR}/../../bin/cli.mjs provider *)
 ---
 
-!`node "${CLAUDE_SKILL_DIR}/../../bin/cli.mjs" provider $ARGUMENTS`
+!`node "${CLAUDE_SKILL_DIR}/../../bin/cli.mjs" provider $ARGUMENTS || true`
 
 Report the chosen provider (or list of set-up providers) in one or two lines.
 If no provider was passed and multiple are set up, ask which one to use and re-run with its id:

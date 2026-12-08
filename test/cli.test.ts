@@ -149,6 +149,22 @@ describe("allow", () => {
     expect(allow([], none)).toBe(1);
     expect(output(none.stdout as Sink)).toContain("no worker provider");
   });
+
+  it("accepts a repository path via positional arg or --dir and explains outside-repo cwd cleanly", () => {
+    auth(["opencode-go"]);
+    const outside = context({ cwd: xdg });
+    expect(allow([], outside)).toBe(1);
+    expect(output(outside.stdout as Sink)).toContain("Not a git repository");
+    expect(output(outside.stdout as Sink)).toContain("hint:");
+
+    const viaDir = context({ cwd: xdg });
+    expect(allow(["--dir", root], viaDir)).toBe(0);
+    expect(consent().mode).toBe("all");
+
+    const positional = context({ cwd: xdg });
+    expect(allow(["--zdr-only", root], positional)).toBe(0);
+    expect(consent().mode).toBe("zdr-only");
+  });
 });
 
 describe("status", () => {

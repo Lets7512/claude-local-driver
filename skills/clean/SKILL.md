@@ -8,7 +8,7 @@ allowed-tools:
   - Bash(node ${CLAUDE_SKILL_DIR}/../../bin/cli.mjs clean --all)
 ---
 
-!`node "${CLAUDE_SKILL_DIR}/../../bin/cli.mjs" clean $ARGUMENTS`
+!`node "${CLAUDE_SKILL_DIR}/../../bin/cli.mjs" clean $ARGUMENTS || true`
 
 Report removed and kept counts in one line.
 

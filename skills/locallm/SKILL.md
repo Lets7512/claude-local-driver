@@ -8,7 +8,7 @@ allowed-tools:
   - Bash(node ${CLAUDE_SKILL_DIR}/../../bin/cli.mjs locallm *)
 ---
 
-!`node "${CLAUDE_SKILL_DIR}/../../bin/cli.mjs" locallm $ARGUMENTS`
+!`node "${CLAUDE_SKILL_DIR}/../../bin/cli.mjs" locallm $ARGUMENTS || true`
 
 This points the worker at an OpenAI-compatible endpoint (llama.cpp, LM Studio, vLLM, Ollama, a
 gateway, or your own API) and switches the user config to it.

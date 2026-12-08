@@ -7,7 +7,7 @@ allowed-tools:
   - Bash(node ${CLAUDE_SKILL_DIR}/../../bin/cli.mjs status)
 ---
 
-!`node "${CLAUDE_SKILL_DIR}/../../bin/cli.mjs" status`
+!`node "${CLAUDE_SKILL_DIR}/../../bin/cli.mjs" status || true`
 
 Read-only. Report the output in at most three lines; do not start a job from here.
 
