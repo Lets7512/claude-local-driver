@@ -1,6 +1,6 @@
 {
   "name": "claude-local-driver",
-  "version": "0.1.10",
+  "version": "0.1.11",
   "description": "Claude Code plans and reviews; a cheap or local model types, in an isolated git worktree, and the server proves the change before it lands.",
   "author": {
     "name": "Omar Ibrahim Sabek",

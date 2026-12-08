@@ -120,9 +120,27 @@ function abandonWorktree(root: string, worktree: Worktree): void {
   gitResult(root, ["worktree", "prune"]);
 }
 
-/** Copy a non-git (or commitless) directory into `worktreePath`, skipping state and linkDirs. */
+/** Copy a non-git (or commitless) directory into `worktreePath`, skipping state, caches, build outputs and linkDirs. */
+const COPY_SKIP = new Set([
+  STATE_DIR,
+  ".git",
+  "dist",
+  "build",
+  "out",
+  ".next",
+  ".nuxt",
+  "target",
+  "coverage",
+  "__pycache__",
+  ".pytest_cache",
+  ".mypy_cache",
+  ".ruff_cache",
+  ".turbo",
+  ".cache",
+]);
+
 function copyDirectoryTree(root: string, worktreePath: string, linkDirs: readonly string[]): void {
-  const skip = new Set([STATE_DIR, ".git", ...linkDirs.map(linkName).filter((n) => n.length > 0)]);
+  const skip = new Set([...COPY_SKIP, ...linkDirs.map(linkName).filter((n) => n.length > 0)]);
   for (const entry of readdirSync(root, { withFileTypes: true })) {
     if (skip.has(entry.name)) continue;
     const src = join(root, entry.name);
