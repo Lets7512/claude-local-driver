@@ -4,7 +4,8 @@
 
 | Claude Code | Codex / omp | Purpose |
 |---|---|---|
-| `/claude-local-driver:allow` | `$claude-local-driver:allow` | Consent for this repository |
+| `/claude-local-driver:enable` | `$claude-local-driver:enable` | Force all reads and writes to use the local model |
+| `/claude-local-driver:disable` | `$claude-local-driver:disable` | Revert to normal mode (turn off local-model guard) |
 | `/claude-local-driver:status` | `$claude-local-driver:status` | Jobs, consent, storage, spend |
 | `/claude-local-driver:hook on\|off` | `$claude-local-driver:hook on\|off` | Edit guard |
 | `/claude-local-driver:clean` | `$claude-local-driver:clean` | Retention cleanup |
@@ -12,8 +13,7 @@
 | `/claude-local-driver:provider` | `$claude-local-driver:provider` | Switch provider |
 | `/claude-local-driver:locallm` | `$claude-local-driver:locallm` | Base URL + model + key for a local/custom endpoint |
 
-`allow` accepts `--zdr-only` (OpenRouter zero-retention routing only) or
-`--models provider/model,…` (explicit list). `clean` accepts `--all`.
+`clean` accepts `--all`.
 
 ## MCP tools
 
@@ -35,7 +35,8 @@ config and records come from that root.
 
 ```bash
 node bin/cli.mjs login [--preset cheapest|balanced|strongest] [--local|--ollama] [--custom]
-node bin/cli.mjs allow [--zdr-only | --models provider/model,...]
+node bin/cli.mjs enable [path]
+node bin/cli.mjs disable [path]
 node bin/cli.mjs status
 node bin/cli.mjs watch [job id...]
 node bin/cli.mjs clean [--all]

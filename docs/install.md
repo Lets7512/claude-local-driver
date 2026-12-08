@@ -20,7 +20,7 @@ claude plugin update claude-local-driver@claude-local-driver
 Then, once per repository:
 
 ```
-/claude-local-driver:allow
+/claude-local-driver:enable
 ```
 
 ## Codex
@@ -30,7 +30,7 @@ codex plugin marketplace add Lets7512/claude-local-driver
 codex plugin add claude-local-driver@claude-local-driver
 ```
 
-Trust the three hooks when asked. Then `$claude-local-driver:allow` in each project.
+Trust the three hooks when asked. Then `$claude-local-driver:enable` in each project.
 
 ## omp
 

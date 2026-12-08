@@ -60,7 +60,7 @@ claude plugin install claude-local-driver@claude-local-driver
 Start a new session, then once per repository:
 
 ```
-/claude-local-driver:allow
+/claude-local-driver:enable
 ```
 
 Check it is connected with `/claude-local-driver:status`, and the worker with
@@ -73,7 +73,7 @@ codex plugin marketplace add Lets7512/claude-local-driver
 codex plugin add claude-local-driver@claude-local-driver
 ```
 
-Trust its hooks when asked, then run `$claude-local-driver:allow` in your project.
+Trust its hooks when asked, then run `$claude-local-driver:enable` in your project.
 
 ### omp
 
@@ -114,7 +114,7 @@ login in OpenCode's credential store. The key never reaches Claude, and the plug
 
 ## Quick start
 
-1. In a repository: `/claude-local-driver:allow`. It prints exactly which models will see the code.
+1. In any project: `/claude-local-driver:enable` to force all reads and writes through the local model (`/claude-local-driver:disable` to revert).
 2. Ask Claude for a change, as usual. It calls `delegate` instead of editing.
 3. Read the result block. `OK` means tests passed and the diff is in your working tree.
 4. Review with `git diff`, commit when happy.
@@ -169,7 +169,8 @@ The first word decides what Claude does next.
 
 | Claude Code | Codex / omp | What it does |
 |---|---|---|
-| `/claude-local-driver:allow` | `$claude-local-driver:allow` | Send this repository's code to the printed models. Once per repo. |
+| `/claude-local-driver:enable` | `$claude-local-driver:enable` | Force all reads and writes to use the local model |
+| `/claude-local-driver:disable` | `$claude-local-driver:disable` | Revert to normal mode (turn off local-model guard) |
 | `/claude-local-driver:status` | `$claude-local-driver:status` | Recent jobs, consent, storage and tracked spend |
 | `/claude-local-driver:hook on` | `$claude-local-driver:hook on` | The edit guard: Claude must delegate instead of typing |
 | `/claude-local-driver:clean` | `$claude-local-driver:clean` | Remove old job folders and unlanded worktrees |
@@ -198,7 +199,7 @@ A key typed there is written to a `0600` file beside the user config and referen
 it is never printed and never reaches Claude. Use `--key-file /abs/path` or `--key-env VAR` to
 reference one that already exists, and `--no-key` for servers that need none. `--context`,
 `--output` and `--input-price`/`--output-price` are optional. The command switches `provider` to
-`local`; run `/claude-local-driver:allow` in each repository afterwards.
+`local`; run `/claude-local-driver:enable` in each workspace afterwards.
 
 ## Settings
 
