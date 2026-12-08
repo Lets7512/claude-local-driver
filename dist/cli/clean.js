@@ -4,7 +4,7 @@
  */
 import { cleanup, cleanProject } from "../cleanup/index.js";
 import { recoverJobs } from "../jobs/index.js";
-import { projectRoot } from "../workspace/index.js";
+import { workspaceRoot } from "../workspace/index.js";
 import { redact } from "../util/text.js";
 export { cleanup };
 const USAGE = "usage: claude-local-driver clean [--all]   (--all: remove everything not in flight)";
@@ -18,7 +18,7 @@ export function clean(args, ctx) {
     }
     let result;
     try {
-        recoverJobs(projectRoot(ctx.cwd));
+        recoverJobs(workspaceRoot(ctx.cwd));
         result = cleanProject(ctx.cwd, args[0] === "--all");
     }
     catch (err) {

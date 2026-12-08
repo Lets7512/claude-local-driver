@@ -17,7 +17,7 @@ import { ensureDir, readJsonFile } from "../util/atomic.js";
 import { isRealDirectory, removeDir, removeLink } from "../util/paths.js";
 import { isAlive } from "../util/platform.js";
 import { redact } from "../util/text.js";
-import { gitResult, projectRoot } from "../workspace/index.js";
+import { gitResult, workspaceRoot } from "../workspace/index.js";
 
 const DAY_MS = 86_400_000;
 const LOG_ID = /^[jr][0-9a-z]{4}$/;
@@ -142,9 +142,9 @@ export function cleanup(
   return { removed, kept };
 }
 
-/** Clean the repository containing `cwd` with its configured retention; throws outside a repo or on a bad config. */
+/** Clean the workspace containing `cwd` with its configured retention; throws if missing or on a bad config. */
 export function cleanProject(cwd: string, all = false): Cleaned {
-  const root = projectRoot(cwd);
+  const root = workspaceRoot(cwd);
   const config = loadConfig(root);
   ensureDir(join(root, STATE));
   return cleanup(root, config.retention, config.link_dirs, { all });

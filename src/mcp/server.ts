@@ -39,7 +39,7 @@ import {
 import { NO_PROVIDER, detectProvider } from "../providers/index.js";
 import { failBlock } from "../report/index.js";
 import { OPENCODE_PIN, createOpencodeEngine, type OpencodeEngine } from "../engine/index.js";
-import { callRoot, gitResult, projectRoot } from "../workspace/index.js";
+import { callRoot, gitResult, workspaceRoot } from "../workspace/index.js";
 import { createLogger, IdGenerator, SystemClock, isRealDirectory, removeLink } from "../util/index.js";
 import { isAlive } from "../util/platform.js";
 import { redact } from "../util/text.js";
@@ -480,7 +480,7 @@ export function buildServer(deps: McpDeps = {}): McpServer {
   });
 
   try {
-    prepareRoot(projectRoot(baseCwd));
+    prepareRoot(workspaceRoot(baseCwd));
   } catch {
     // Not a repository: nothing to recover or clean; each call resolves its own root.
   }

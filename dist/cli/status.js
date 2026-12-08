@@ -12,7 +12,7 @@ import { renderJob } from "../report/index.js";
 import { spendWindows } from "../routing/index.js";
 import { isAlive } from "../util/platform.js";
 import { redact } from "../util/text.js";
-import { projectRoot } from "../workspace/index.js";
+import { workspaceRoot } from "../workspace/index.js";
 const RECENT = 5;
 const KB = 1024;
 const MB = 1024 * KB;
@@ -132,10 +132,10 @@ export function status(args, ctx) {
     out(`claude-local-driver provider=${provider === undefined ? `none (run ${LOGIN_COMMAND})` : `${provider} preset=${presetText(provider, ctx.cwd)}`}`);
     let root;
     try {
-        root = projectRoot(ctx.cwd);
+        root = workspaceRoot(ctx.cwd);
     }
     catch {
-        out("repo: not a git repository (no jobs or consent here)");
+        out("workspace: directory does not exist");
     }
     const now = Date.now();
     if (root !== undefined) {

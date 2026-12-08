@@ -7,6 +7,7 @@ import type { Consent, JobRecord } from "../src/domain.js";
 import { authFile } from "../src/providers/index.js";
 import { main, type CliContext } from "../src/cli/index.js";
 import { allow, excludeStateDir } from "../src/cli/allow.js";
+import { disable } from "../src/cli/disable.js";
 import { blockedWait, status, storageLine } from "../src/cli/status.js";
 import { cleanup, clean } from "../src/cli/clean.js";
 import { provider } from "../src/cli/provider.js";
@@ -167,6 +168,26 @@ describe("allow", () => {
   });
 });
 
+describe("disable", () => {
+  it("revokes consent and turns off the edit guard", () => {
+    auth(["opencode-go"]);
+    expect(allow([], context())).toBe(0);
+    expect(hook(["on"], context())).toBe(0);
+    expect(existsSync(join(root, ".claude-local-driver", "consent.json"))).toBe(true);
+    expect(existsSync(join(root, ".claude-local-driver", "hook.json"))).toBe(true);
+
+    const ctx = context();
+    expect(disable([], ctx)).toBe(0);
+    expect(output(ctx.stdout as Sink)).toContain("reverted to normal mode");
+    expect(existsSync(join(root, ".claude-local-driver", "consent.json"))).toBe(false);
+    expect(existsSync(join(root, ".claude-local-driver", "hook.json"))).toBe(false);
+
+    const again = context();
+    expect(disable([], again)).toBe(0);
+    expect(output(again.stdout as Sink)).toContain("already in normal mode");
+  });
+});
+
 describe("status", () => {
   it("prints provider, consent, storage, job headlines and spend", () => {
     auth(["opencode-go"]);
@@ -195,7 +216,7 @@ describe("status", () => {
 
     const outside = context({ cwd: xdg });
     expect(status([], outside)).toBe(0);
-    expect(output(outside.stdout as Sink)).toContain("repo: not a git repository");
+    expect(output(outside.stdout as Sink)).toContain("consent: not given");
   });
 
   it("formats blocked waits and storage", () => {

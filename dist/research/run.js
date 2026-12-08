@@ -16,7 +16,7 @@ import { projectScripts, researchRuleset } from "../permissions/index.js";
 import { failBlock, renderConsent, renderResearch } from "../report/index.js";
 import { chain, modelName, runRouted } from "../routing/index.js";
 import { checkAllows } from "../verify/index.js";
-import { callRoot, createWorktree, hasCommits, jobWorktree, operationInProgress, removeWorktree, worktreeDiff, } from "../workspace/index.js";
+import { callRoot, createWorktree, jobWorktree, operationInProgress, removeWorktree, worktreeDiff, } from "../workspace/index.js";
 import { ensureDir, redact, writeJsonAtomic, writeTextAtomic } from "../util/index.js";
 import { parseAnswer, verifyRepro } from "./parse.js";
 import { resolveScope } from "./refs.js";
@@ -148,8 +148,6 @@ export async function research(input, ctx) {
     catch (err) {
         return failBlock(err.message);
     }
-    if (!hasCommits(root))
-        return failBlock("the repository has no commits; commit the current tree first");
     const operation = operationInProgress(root);
     if (operation !== undefined)
         return failBlock(`${operation} in ${root}; finish it first`);

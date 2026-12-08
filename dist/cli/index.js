@@ -7,6 +7,7 @@
  */
 import { allow } from "./allow.js";
 import { clean } from "./clean.js";
+import { disable } from "./disable.js";
 import { hook } from "./hook.js";
 import { locallm } from "./locallm.js";
 import { login } from "./login.js";
@@ -14,7 +15,7 @@ import { model } from "./model.js";
 import { provider } from "./provider.js";
 import { status } from "./status.js";
 import { follow, watch } from "./watch.js";
-import { projectRoot } from "../workspace/index.js";
+import { workspaceRoot } from "../workspace/index.js";
 /** Build a context, defaulting to the process's own streams and location. */
 export function cliContext(options = {}) {
     return {
@@ -46,6 +47,8 @@ export async function main(argv = process.argv.slice(2), options = {}) {
                 return await locallm(rest, ctx);
             case "allow":
                 return allow(rest, ctx);
+            case "disable":
+                return disable(rest, ctx);
             case "model":
                 return await model(rest, ctx);
             case "provider":
@@ -56,7 +59,7 @@ export async function main(argv = process.argv.slice(2), options = {}) {
                 return status(rest, ctx);
             case "watch": {
                 const ids = rest.filter((arg) => !arg.startsWith("-"));
-                const root = projectRoot(ctx.cwd);
+                const root = workspaceRoot(ctx.cwd);
                 if (ids.length > 0)
                     return await follow(root, ids, ctx.stdout);
                 return await watch(root, ctx.stdout);

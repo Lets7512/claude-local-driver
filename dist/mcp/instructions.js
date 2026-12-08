@@ -4,7 +4,7 @@
  * host knows what to do next without reading a diff.
  */
 import { loadConfig } from "../config/index.js";
-import { projectRoot } from "../workspace/index.js";
+import { workspaceRoot } from "../workspace/index.js";
 /** Time a new engineer needs picks the worker model; the host has read the issue when it delegates. */
 const DIFFICULTY_HINT = "Pass difficulty from the issue: time a new engineer needs to fix and test it, easy < 15 min, medium < 1 h, hard > 1 h.";
 /** A delegated hard task runs on `models.hard` either way. */
@@ -56,7 +56,7 @@ export function hostInstructions(host = "claude", cwd = process.cwd()) {
     let hard = "delegate";
     let takeover = "ask";
     try {
-        ({ hard_tasks: hard, takeover } = loadConfig(projectRoot(cwd)));
+        ({ hard_tasks: hard, takeover } = loadConfig(workspaceRoot(cwd)));
     }
     catch {
         // Not a repository, or a bad config (delegate reports it): the default rules stand.

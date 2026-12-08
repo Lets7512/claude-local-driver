@@ -21,6 +21,7 @@ import {
   hasCommits,
   operationInProgress,
   projectRoot,
+  workspaceRoot,
 } from "../src/workspace/git.js";
 import { inside } from "../src/workspace/guards.js";
 import { conflictPaths, land } from "../src/workspace/land.js";
@@ -112,6 +113,8 @@ describe("git helpers", () => {
     } catch (err) {
       expect((err as DriverError).code).toBe("NOT_A_REPOSITORY");
     }
+    expect(workspaceRoot(outside)).toBe(realpathSync(outside));
+    expect(callRoot(outside)).toBe(realpathSync(outside));
     expect(() => callRoot("relative/path")).toThrow(DriverError);
     expect(() => callRoot("relative/path")).toThrow(/absolute/);
   });
@@ -187,6 +190,23 @@ describe("worktrees", () => {
     expect(sh(worktree.path, ["ls-tree", "-r", "--name-only", worktree.base])).toBe(
       "a.txt\nvendor/dep.txt",
     );
+  });
+
+  it("creates an isolated worktree and lands changes in a non-git directory", async () => {
+    const dir = mkdtempSync(join(tmpdir(), "claude-local-driver-nongit-"));
+    roots.push(dir);
+    writeFileSync(join(dir, "hello.txt"), "before\n");
+
+    const wt = createWorktree(dir, "j9999", []);
+    expect(readFileSync(join(wt.path, "hello.txt"), "utf8")).toBe("before\n");
+    writeFileSync(join(wt.path, "hello.txt"), "after\n");
+    const diff = worktreeDiff(wt);
+    expect(diff.changed).toHaveLength(1);
+
+    const conflict = await land(dir, "j9999", diff.patch, ["hello.txt"]);
+    expect(conflict).toBeUndefined();
+    expect(readFileSync(join(dir, "hello.txt"), "utf8")).toBe("after\n");
+    removeWorktree(dir, wt);
   });
 });
 

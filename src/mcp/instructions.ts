@@ -6,7 +6,7 @@
 
 import type { HardTasks, TakeOver } from "../domain.js";
 import { loadConfig } from "../config/index.js";
-import { projectRoot } from "../workspace/index.js";
+import { workspaceRoot } from "../workspace/index.js";
 
 export type Host = "claude" | "codex";
 
@@ -74,7 +74,7 @@ export function hostInstructions(host: Host = "claude", cwd: string = process.cw
   let hard: HardTasks = "delegate";
   let takeover: TakeOver = "ask";
   try {
-    ({ hard_tasks: hard, takeover } = loadConfig(projectRoot(cwd)));
+    ({ hard_tasks: hard, takeover } = loadConfig(workspaceRoot(cwd)));
   } catch {
     // Not a repository, or a bad config (delegate reports it): the default rules stand.
   }

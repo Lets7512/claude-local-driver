@@ -96,21 +96,34 @@ export function projectRoot(cwd: string = process.cwd()): string {
   }
   return resolve(top);
 }
+/**
+ * Resolve the workspace root a command or tool operates on. Inside a git
+ * repository, this returns the repository top-level; outside a git repository,
+ * it returns the resolved directory itself as long as it exists.
+ */
+export function workspaceRoot(cwd: string = process.cwd()): string {
+  const result = run(["rev-parse", "--show-toplevel"], cwd);
+  const top = result.stdout.trim();
+  if (result.ok && top.length > 0) return resolve(top);
+  const abs = resolve(cwd);
+  if (existsSync(abs)) return abs;
+  throw new DriverError("NOT_A_REPOSITORY", `Directory does not exist: ${abs}`, { cwd: abs });
+}
 
 /**
- * Resolve the repository a request operates on. With no argument, use the
- * current directory; a supplied root must be absolute and inside a repository.
+ * Resolve the directory a request operates on. With no argument, use the
+ * current directory; a supplied root must be absolute and exist.
  */
 export function callRoot(root?: string): string {
   const candidate = root ?? process.cwd();
   if (!isAbsolute(candidate)) {
     throw new DriverError(
       "NOT_A_REPOSITORY",
-      `root must be an absolute path, got "${candidate}". Pass the repository directory itself.`,
+      `root must be an absolute path, got "${candidate}". Pass the project directory itself.`,
       { root: candidate },
     );
   }
-  return projectRoot(candidate);
+  return workspaceRoot(candidate);
 }
 
 /** Whether HEAD points at a commit (a fresh `git init` has none). */

@@ -14,7 +14,7 @@ import { renderJob } from "../report/index.js";
 import { spendWindows } from "../routing/index.js";
 import { isAlive } from "../util/platform.js";
 import { redact } from "../util/text.js";
-import { projectRoot } from "../workspace/index.js";
+import { workspaceRoot } from "../workspace/index.js";
 import type { CliContext } from "./index.js";
 
 const RECENT = 5;
@@ -137,9 +137,9 @@ export function status(args: string[], ctx: CliContext): number {
 
   let root: string | undefined;
   try {
-    root = projectRoot(ctx.cwd);
+    root = workspaceRoot(ctx.cwd);
   } catch {
-    out("repo: not a git repository (no jobs or consent here)");
+    out("workspace: directory does not exist");
   }
 
   const now = Date.now();

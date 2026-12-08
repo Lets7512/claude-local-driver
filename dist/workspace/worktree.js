@@ -1,9 +1,9 @@
-import { copyFileSync, lstatSync, readlinkSync, symlinkSync, } from "node:fs";
+import { copyFileSync, cpSync, lstatSync, readdirSync, readlinkSync, symlinkSync, } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { ensureDir } from "../util/atomic.js";
 import { isDirectory, isRealDirectory, removeDir, removeLink, symlinkDir, } from "../util/paths.js";
 import { normalisePath } from "../util/platform.js";
-import { git, gitResult } from "./git.js";
+import { git, gitResult, hasCommits } from "./git.js";
 const STATE_DIR = ".claude-local-driver";
 /** Repository-relative form of a configured link dir, without a leading `./` or trailing slash. */
 function linkName(raw) {
@@ -92,19 +92,65 @@ function abandonWorktree(root, worktree) {
         removeDir(worktree.path);
     gitResult(root, ["worktree", "prune"]);
 }
+/** Copy a non-git (or commitless) directory into `worktreePath`, skipping state and linkDirs. */
+function copyDirectoryTree(root, worktreePath, linkDirs) {
+    const skip = new Set([STATE_DIR, ".git", ...linkDirs.map(linkName).filter((n) => n.length > 0)]);
+    for (const entry of readdirSync(root, { withFileTypes: true })) {
+        if (skip.has(entry.name))
+            continue;
+        const src = join(root, entry.name);
+        const dst = join(worktreePath, entry.name);
+        if (entry.isSymbolicLink()) {
+            symlinkSync(readlinkSync(src), dst);
+        }
+        else if (entry.isDirectory()) {
+            cpSync(src, dst, { recursive: true, dereference: false });
+        }
+        else if (entry.isFile()) {
+            copyFileSync(src, dst);
+        }
+    }
+}
 /**
  * Create the job's detached worktree from HEAD, carrying the checkout's dirty
  * tracked files (via `stash create`, which never touches the checkout) and its
  * untracked files, then record the tree its diff is measured against.
+ * Outside a git repository (or in one with no commits), copies the directory
+ * into an isolated worktree with a local baseline commit.
  */
 export function createWorktree(root, job, linkDirs = []) {
     const absRoot = resolve(root);
-    const head = git(absRoot, ["rev-parse", "HEAD"]);
-    const stash = git(absRoot, ["stash", "create"]);
     const path = worktreeDir(absRoot, job);
     ensureDir(dirname(path));
     if (lstatOrUndefined(path) !== undefined)
         removeDir(path);
+    const isGitWithCommits = gitResult(absRoot, ["rev-parse", "--git-dir"]).ok && hasCommits(absRoot);
+    if (!isGitWithCommits) {
+        ensureDir(path);
+        const worktree = { path, head: "", stash: "", base: "", links: [], linked: [] };
+        try {
+            copyDirectoryTree(absRoot, path, linkDirs);
+            const dependencies = linkDependencies(absRoot, path, linkDirs);
+            worktree.links = dependencies.links;
+            worktree.linked = dependencies.linked;
+            git(path, ["init", "-q"]);
+            git(path, ["config", "user.name", "claude-local-driver"]);
+            git(path, ["config", "user.email", "driver@local"]);
+            git(path, ["config", "commit.gpgsign", "false"]);
+            stageAll(path, worktree.links);
+            git(path, ["commit", "-qm", "baseline", "--allow-empty"]);
+            const base = git(path, ["rev-parse", "HEAD"]);
+            worktree.head = base;
+            worktree.base = base;
+            return worktree;
+        }
+        catch (err) {
+            abandonWorktree(absRoot, worktree);
+            throw err;
+        }
+    }
+    const head = git(absRoot, ["rev-parse", "HEAD"]);
+    const stash = git(absRoot, ["stash", "create"]);
     gitResult(absRoot, ["worktree", "prune"]);
     git(absRoot, ["worktree", "add", "--detach", path, head]);
     const worktree = { path, head, stash, base: "", links: [], linked: [] };

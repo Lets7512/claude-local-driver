@@ -55,6 +55,7 @@ const FILES = [
   "hooks/hooks.json",
   "skills/allow/SKILL.md",
   "skills/clean/SKILL.md",
+  "skills/disable/SKILL.md",
   "skills/hook/SKILL.md",
   "skills/locallm/SKILL.md",
   "skills/login/SKILL.md",

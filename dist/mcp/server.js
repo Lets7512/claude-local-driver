@@ -14,7 +14,7 @@ import { delegate as runDelegate, jobsTool as runJobs, landJobs as runLand, reco
 import { NO_PROVIDER, detectProvider } from "../providers/index.js";
 import { failBlock } from "../report/index.js";
 import { OPENCODE_PIN, createOpencodeEngine } from "../engine/index.js";
-import { callRoot, projectRoot } from "../workspace/index.js";
+import { callRoot, workspaceRoot } from "../workspace/index.js";
 import { createLogger, IdGenerator, SystemClock } from "../util/index.js";
 import { redact } from "../util/text.js";
 import { hostInstructions } from "./instructions.js";
@@ -361,7 +361,7 @@ export function buildServer(deps = {}) {
         engine = undefined;
     });
     try {
-        prepareRoot(projectRoot(baseCwd));
+        prepareRoot(workspaceRoot(baseCwd));
     }
     catch {
         // Not a repository: nothing to recover or clean; each call resolves its own root.

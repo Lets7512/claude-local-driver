@@ -57,7 +57,6 @@ import {
   conflictPaths,
   createWorktree,
   gitResult,
-  hasCommits,
   jobWorktree,
   land,
   leftoverMarkers,
@@ -1246,11 +1245,8 @@ export async function delegate(req: DelegateRequest, ctx: DelegateContext): Prom
   } catch (err) {
     return failBlock(`steps: ${(err as Error).message}`);
   }
-
-  if (!hasCommits(root)) return failBlock("the repository has no commits; commit the current tree first");
   const operation = operationInProgress(root);
   if (operation !== undefined) return failBlock(`${operation} in ${root}; finish it first`);
-
   let engine: Engine;
   try {
     engine = await ctx.engineFor(route);

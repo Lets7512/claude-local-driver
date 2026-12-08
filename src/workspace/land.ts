@@ -22,12 +22,31 @@ export async function land(
   ensureDir(stateDir);
 
   return withLock(absRoot, async () => {
-    const indexResult = gitResult(absRoot, ["rev-parse", "--git-path", "index"]);
-    if (!indexResult.ok) return indexResult.stderr.trim() || "cannot locate the git index";
-    const realIndex = resolve(absRoot, indexResult.stdout.trim());
     const suffix = `${job}-${process.pid}-${randomBytes(4).toString("hex")}`;
     const tempIndex = join(stateDir, `land-${suffix}.index`);
     const patchFile = join(stateDir, `land-${suffix}.patch`);
+    const indexResult = gitResult(absRoot, ["rev-parse", "--git-path", "index"]);
+    const isGitRepo = indexResult.ok;
+
+    if (!isGitRepo) {
+      try {
+        writeFileSync(patchFile, patch.endsWith("\n") ? patch : `${patch}\n`);
+        const check = gitResult(absRoot, ["apply", "--check", patchFile]);
+        if (!check.ok) {
+          const verdict = `${check.stdout}\n${check.stderr}`.trim();
+          return verdict.length > 0 ? verdict : `git apply --check failed (exit ${check.status})`;
+        }
+        const applied = gitResult(absRoot, ["apply", "--whitespace=nowarn", patchFile]);
+        if (!applied.ok) {
+          return `${applied.stdout}\n${applied.stderr}`.trim() || `git apply failed (exit ${applied.status})`;
+        }
+        return undefined;
+      } finally {
+        rmSync(patchFile, { force: true });
+      }
+    }
+
+    const realIndex = resolve(absRoot, indexResult.stdout.trim());
     const env = { GIT_INDEX_FILE: tempIndex };
 
     try {
@@ -37,7 +56,6 @@ export async function land(
         const seeded = gitResult(absRoot, ["read-tree", "HEAD"], env);
         if (!seeded.ok) return seeded.stderr.trim() || "cannot seed a temporary index";
       }
-
       const present = paths.filter((path) => path.length > 0 && existsSync(join(absRoot, path)));
       if (present.length > 0) {
         const added = gitResult(absRoot, ["add", "-A", "--", ...present], env);

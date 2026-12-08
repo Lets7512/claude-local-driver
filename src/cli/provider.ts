@@ -9,7 +9,7 @@ import type { ProviderId } from "../domain.js";
 import { PROVIDERS, detectProvider, providerLabel, usableProviders } from "../providers/index.js";
 import { LOGIN_COMMAND } from "../providers/index.js";
 import { redact } from "../util/text.js";
-import { projectRoot } from "../workspace/index.js";
+import { workspaceRoot } from "../workspace/index.js";
 import { gateLines } from "./allow.js";
 import type { CliContext } from "./index.js";
 import { setUserConfigKey } from "./model.js";
@@ -65,7 +65,7 @@ export async function provider(args: string[], ctx: CliContext): Promise<number>
   // Consent names a provider, so a switch is only half the story: show what the gate says now.
   let root: string | undefined;
   try {
-    root = projectRoot(ctx.cwd);
+    root = workspaceRoot(ctx.cwd);
   } catch {
     root = undefined;
   }

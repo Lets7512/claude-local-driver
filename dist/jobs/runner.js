@@ -13,7 +13,7 @@ import { NO_SUMMARY, failBlock, renderConsent, renderJob } from "../report/index
 import { chain, escalationSkip, modelName, recordSpend, routeModels, runRouted, tierModel, usedBalance, } from "../routing/index.js";
 import { envFailure, errorTail, runVerify, verifyCommands } from "../verify/index.js";
 import { canAlwaysAllow, commandPrefix, isHardDenied, projectScripts, workerRuleset, } from "../permissions/index.js";
-import { callRoot, conflictPaths, createWorktree, gitResult, hasCommits, jobWorktree, land, leftoverMarkers, operationInProgress, removeWorktree, reapply, worktreeDiff, } from "../workspace/index.js";
+import { callRoot, conflictPaths, createWorktree, gitResult, jobWorktree, land, leftoverMarkers, operationInProgress, removeWorktree, reapply, worktreeDiff, } from "../workspace/index.js";
 import { ensureDir, readTextFile, writeTextAtomic } from "../util/atomic.js";
 import { isAlive } from "../util/platform.js";
 import { clip, redact } from "../util/text.js";
@@ -1113,8 +1113,6 @@ export async function delegate(req, ctx) {
     catch (err) {
         return failBlock(`steps: ${err.message}`);
     }
-    if (!hasCommits(root))
-        return failBlock("the repository has no commits; commit the current tree first");
     const operation = operationInProgress(root);
     if (operation !== undefined)
         return failBlock(`${operation} in ${root}; finish it first`);

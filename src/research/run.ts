@@ -40,7 +40,6 @@ import { checkAllows } from "../verify/index.js";
 import {
   callRoot,
   createWorktree,
-  hasCommits,
   jobWorktree,
   operationInProgress,
   removeWorktree,
@@ -197,11 +196,8 @@ export async function research(input: ResearchInput, ctx: ResearchContext): Prom
   } catch (err) {
     return failBlock((err as Error).message);
   }
-
-  if (!hasCommits(root)) return failBlock("the repository has no commits; commit the current tree first");
   const operation = operationInProgress(root);
   if (operation !== undefined) return failBlock(`${operation} in ${root}; finish it first`);
-
   const maxWords = wordCap(input.max_words);
   let engine: Engine;
   try {

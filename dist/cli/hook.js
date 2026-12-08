@@ -12,7 +12,7 @@ import { join, resolve, sep } from "node:path";
 import { isPlainObject, loadConfig } from "../config/index.js";
 import { readJsonFile, writeJsonAtomic } from "../util/atomic.js";
 import { redact } from "../util/text.js";
-import { projectRoot } from "../workspace/index.js";
+import { workspaceRoot } from "../workspace/index.js";
 const USAGE = "usage: claude-local-driver hook [on | off]";
 const STATE = ".claude-local-driver";
 const EDIT_TOOLS = {
@@ -220,7 +220,7 @@ export function guard(raw, ctx) {
         if (EDIT_TOOLS[tool] !== true)
             return undefined;
         const cwd = typeof input.cwd === "string" ? input.cwd : ctx.cwd;
-        const root = projectRoot(cwd);
+        const root = workspaceRoot(cwd);
         if (!existsSync(flag(root)))
             return undefined;
         const body = isPlainObject(input.tool_input) ? input.tool_input : {};
@@ -279,7 +279,7 @@ export function result(raw, ctx) {
         if (!notDone && !okPassed && !cleared && permission === undefined)
             return;
         const cwd = typeof input.cwd === "string" ? input.cwd : ctx.cwd;
-        const root = projectRoot(cwd);
+        const root = workspaceRoot(cwd);
         const dir = join(root, STATE, "hook");
         mkdirSync(dir, { recursive: true });
         const file = join(dir, `${input.session_id.replace(/[^\w-]/g, "_")}.takeover.json`);
@@ -346,7 +346,7 @@ export function hook(args, ctx) {
         out(`✗ ${USAGE}`);
         return 1;
     }
-    const root = projectRoot(ctx.cwd);
+    const root = workspaceRoot(ctx.cwd);
     const file = flag(root);
     if (action === "on") {
         mkdirSync(join(root, STATE), { recursive: true });
