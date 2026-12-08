@@ -1,25 +1,37 @@
 import { basename, join } from "node:path";
-import { z } from "zod";
+import { isPlainObject, loadConfig, localServer, ollamaConfig } from "../config/index.js";
 import {
   PROVIDER_IDS,
   type Consent,
   type ProviderId,
   type Route,
 } from "../domain.js";
-import { loadConfig, localServer, ollamaConfig } from "../config/index.js";
 import { effectiveModels, fullRoute, modelName, routeModels } from "../routing/index.js";
 import { ensureDir, readJsonFile, writeJsonAtomic } from "../util/atomic.js";
 
 /** Providers whose upstream is picked per request, so the approved route is pinned. */
 const ROUTE_CHECKED: readonly ProviderId[] = ["openrouter", "local", "ollama"];
+const MODES: readonly Consent["mode"][] = ["all", "zdr-only", "models"];
 
-const ConsentSchema = z.object({
-  mode: z.enum(["all", "zdr-only", "models"]),
-  provider: z.enum(PROVIDER_IDS),
-  models: z.array(z.string()).optional(),
-  route: z.array(z.string()).optional(),
-  approvedAt: z.string(),
-});
+const isStringList = (value: unknown): value is string[] =>
+  Array.isArray(value) && value.every((entry): entry is string => typeof entry === "string");
+
+function parseConsent(raw: unknown): Consent | undefined {
+  if (!isPlainObject(raw)) return undefined;
+  const { mode, provider, models, route, approvedAt } = raw;
+  if (typeof mode !== "string" || !(MODES as readonly string[]).includes(mode)) return undefined;
+  if (typeof provider !== "string" || !(PROVIDER_IDS as readonly string[]).includes(provider)) return undefined;
+  if (typeof approvedAt !== "string") return undefined;
+  if (models !== undefined && !isStringList(models)) return undefined;
+  if (route !== undefined && !isStringList(route)) return undefined;
+  return {
+    mode: mode as Consent["mode"],
+    provider: provider as ProviderId,
+    ...(models === undefined ? {} : { models }),
+    ...(route === undefined ? {} : { route }),
+    approvedAt,
+  };
+}
 
 export function consentPath(root: string): string {
   return join(root, ".claude-local-driver", "consent.json");
@@ -27,8 +39,7 @@ export function consentPath(root: string): string {
 
 /** The stored consent for this repository, or `undefined` when absent or damaged. */
 export function readConsent(root: string): Consent | undefined {
-  const parsed = ConsentSchema.safeParse(readJsonFile<unknown>(consentPath(root)));
-  return parsed.success ? parsed.data : undefined;
+  return parseConsent(readJsonFile<unknown>(consentPath(root)));
 }
 
 /** The route this repository resolves to right now, before consent filtering. */

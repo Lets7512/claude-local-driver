@@ -69,7 +69,8 @@ describe("registry", () => {
 
   it("names the login command in the no-provider failure", () => {
     expect(LOGIN_COMMAND).toContain("login");
-    expect(NO_PROVIDER).toBe(`FAIL reason: no worker provider; run ${LOGIN_COMMAND}`);
+    expect(LOGIN_COMMAND).not.toContain("github:");
+    expect(NO_PROVIDER).toContain(`FAIL reason: no worker provider; run ${LOGIN_COMMAND}`);
   });
 });
 

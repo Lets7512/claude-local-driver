@@ -1,6 +1,13 @@
 /** Engine port: the OpenCode adapter, its generated config, and the binary resolver. */
 
-export { DEFAULT_OPENCODE_PIN, OPENCODE_PIN, opencodeBinary, platformPackages } from "./binary.js";
+export {
+  DEFAULT_OPENCODE_PIN,
+  OPENCODE_PIN,
+  opencodeBinary,
+  opencodeLaunch,
+  platformPackages,
+  tryOpencodeBinary,
+} from "./binary.js";
 export type { ResolveRequire } from "./binary.js";
 export {
   FINISH_TOOL_SOURCE,
@@ -26,6 +33,7 @@ export {
 } from "./session.js";
 export type { SessionDeps } from "./session.js";
 export { OPENCODE_DB, createOpencodeEngine } from "./opencode.js";
+export { createHttpClient } from "./http-client.js";
 export type {
   CreateClientImpl,
   FetchImpl,

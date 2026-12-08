@@ -6,10 +6,9 @@ import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
-import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import type { Provider, Route, Engine } from "../src/domain.js";
 import { OPENCODE_PIN } from "../src/engine/index.js";
-import { buildServer, hostInstructions, instructions, type McpDeps } from "../src/mcp/index.js";
+import { buildServer, hostInstructions, instructions, type McpDeps, type McpServer } from "../src/mcp/index.js";
 
 const PROVIDER: Provider = { provider: "openrouter", via: "login" };
 
@@ -57,9 +56,11 @@ function fakeEngine(): Engine {
 async function connect(server: McpServer): Promise<Client> {
   const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair();
   const client = new Client({ name: "test-client", version: "1.0.0" });
-  await Promise.all([server.connect(serverTransport), client.connect(clientTransport)]);
+  await Promise.all([
+    server.connect(serverTransport as unknown as Parameters<McpServer["connect"]>[0]),
+    client.connect(clientTransport),
+  ]);
   servers.push(server);
-  clients.push(client);
   return client;
 }
 

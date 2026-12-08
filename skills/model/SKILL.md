@@ -3,9 +3,16 @@ name: model
 description: Pick the worker's main, medium, hard, research, escalation and fallback models, with an optional effort variant.
 argument-hint: ""
 disable-model-invocation: true
-allowed-tools: Bash(npx -y --allow-git=all github:Lets7512/claude-local-driver model)
+allowed-tools:
+  - Bash(node ${CLAUDE_SKILL_DIR}/../../bin/cli.mjs model)
+  - Bash(node ${CLAUDE_SKILL_DIR}/../../bin/cli.mjs model *)
 ---
 
-!`npx -y --allow-git=all github:Lets7512/claude-local-driver model`
+!`node "${CLAUDE_SKILL_DIR}/../../bin/cli.mjs" model $ARGUMENTS`
 
-The developer chose interactively in that command. Report the resulting models in one line.
+If the output above shows model choices or updated config, report it in one line.
+For interactive model selection from a terminal, show the user the exact local command:
+
+`node "${CLAUDE_SKILL_DIR}/../../bin/cli.mjs" model`
+
+If no output appears above (Codex/omp): resolve this skill's folder and run `node <skill-dir>/../../bin/cli.mjs model --list` once.

@@ -1,6 +1,6 @@
 {
   "name": "claude-local-driver",
-  "version": "0.1.4",
+  "version": "0.1.5",
   "description": "A local-first driver that hands code changes to a cheap or local model while Claude Code plans, reviews and keeps the final say.",
   "type": "module",
   "license": "MIT",
@@ -33,15 +33,13 @@
     "prepublishOnly": "npm run build && npm test",
     "bundle": "npm run build"
   },
-  "dependencies": {
-    "@modelcontextprotocol/sdk": "^1.32.1",
-    "@opencode-ai/sdk": "1.19.0",
-    "zod": "^4.6.7"
-  },
+  "dependencies": {},
   "devDependencies": {
     "@types/node": "^24.10.1",
     "typescript": "^5.9.3",
-    "vitest": "^3.2.4"
+    "vitest": "^3.2.4",
+    "@modelcontextprotocol/sdk": "^1.32.1",
+    "zod": "^4.6.7"
   },
   "engines": {
     "node": ">=20"

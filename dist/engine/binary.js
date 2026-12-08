@@ -36,8 +36,8 @@ export function platformPackages(platform = process.platform, arch = process.arc
     return names;
 }
 /**
- * The absolute path to the OpenCode executable, or undefined when the optional package is
- * absent. A plugin install does not run npm install, so boot falls back to `npx` instead.
+ * The absolute path to the OpenCode executable, or undefined when the optional
+ * platform package is absent.
  */
 export function tryOpencodeBinary(requireImpl = createRequire(import.meta.url)) {
     const binary = process.platform === "win32" ? "opencode.exe" : "opencode";
@@ -60,7 +60,9 @@ export function tryOpencodeBinary(requireImpl = createRequire(import.meta.url)) 
  */
 export function opencodeLaunch(requireImpl = createRequire(import.meta.url)) {
     const binary = tryOpencodeBinary(requireImpl);
-    return binary ? { command: binary, args: [] } : { command: "npx", args: ["-y", `opencode-ai@${OPENCODE_PIN}`] };
+    return binary
+        ? { command: binary, args: [], viaNpx: false }
+        : { command: process.platform === "win32" ? "npx.cmd" : "npx", args: ["-y", `opencode-ai@${OPENCODE_PIN}`], viaNpx: true };
 }
 /**
  * The absolute path to the OpenCode executable, or a typed `ENGINE_UNAVAILABLE` naming

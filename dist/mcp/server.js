@@ -5,9 +5,7 @@
  */
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
-import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
-import { z } from "zod";
+import { McpServer, StdioServerTransport, schema } from "./protocol.js";
 import { DIFFICULTIES, DriverError, } from "../domain.js";
 import { isPlainObject, loadConfig } from "../config/index.js";
 import { cleanup, gitignoreHint, startPeriodicCleanup } from "../cleanup/index.js";
@@ -56,9 +54,9 @@ async function loadResearch() {
 }
 // ---------------------------------------------------------------- tools
 /** Every repo-bound tool takes the same optional root so one session can address several worktrees. */
-const ROOT = z
+const ROOT = schema
     .string()
-    .optional()
+    .optionalField()
     .describe("Absolute path of the git repository or worktree to work in (default: the session's directory). Consent, config and jobs come from that repository; pass the same root to jobs, land and reply for its jobs");
 /** Claude Code defers MCP tools behind tool search unless `_meta` asks to load them upfront. */
 const ALWAYS_LOAD = { "anthropic/alwaysLoad": true };
@@ -185,43 +183,40 @@ export function buildServer(deps = {}) {
     server.registerTool("delegate", {
         description: `Make any code change: use this for every edit, including small, mechanical, "quick" or multi-file ones; those are exactly what the cheap worker is for, and your tokens cost the user far more than its. One call: task = what to change, which files, how to check. The worker edits an isolated worktree, runs the checks, and lands an OK result (uncommitted) in your working tree; read the result block instead of re-checking. Pass difficulty from the issue: time a new engineer needs, easy < 15 min, medium < 1 h, hard > 1 h. For multi-step work pass plan + steps instead of task. ${PLAN_FORMAT}`,
         inputSchema: {
-            task: z
-                .string()
-                .max(4000)
-                .optional()
+            task: schema
+                .string({ max: 4000 })
+                .optionalField()
                 .describe("The change in plain words: what to change, which files, how to check. One step, no plan file needed"),
-            files: z.string().optional().describe("With task: files or directories it touches, comma-separated (default: the whole repo)"),
-            done_when: z
+            files: schema.string().optionalField().describe("With task: files or directories it touches, comma-separated (default: the whole repo)"),
+            done_when: schema
                 .string()
-                .optional()
+                .optionalField()
                 .describe("With task: how to check it; `backticked` shell commands must succeed (default: the repo's tests)"),
-            plan: z.string().optional().describe("Instead of task: plan file path, relative to the repository root"),
-            steps: z
+            plan: schema.string().optionalField().describe("Instead of task: plan file path, relative to the repository root"),
+            steps: schema
                 .string()
-                .optional()
+                .optionalField()
                 .describe('With plan: "3" one step, "3-5" a range in one job, "1-2,3,4" comma-separated groups, each its own job, run in parallel unless files overlap or needs: orders them'),
-            note: z.string().max(300).optional().describe("Extra guidance for this run, at most 300 characters"),
-            brief: z
-                .string()
-                .max(6000)
-                .optional()
+            note: schema.string({ max: 300 }).optionalField().describe("Extra guidance for this run, at most 300 characters"),
+            brief: schema
+                .string({ max: 6000 })
+                .optionalField()
                 .describe("A research result to start from: its id (e.g. r5k2q) or its text. The worker gets it instead of re-exploring"),
-            source: z
-                .string()
-                .max(8000)
-                .optional()
+            source: schema
+                .string({ max: 8000 })
+                .optionalField()
                 .describe("The user's request or the issue text, verbatim, or the repo-relative path of a file holding it. The worker checks the task against it and reports where they disagree"),
-            difficulty: z
+            difficulty: schema
                 .enum(DIFFICULTIES)
-                .optional()
+                .optionalField()
                 .describe("Time an engineer new to the code needs: easy < 15 min, medium < 1 h, hard > 1 h. Picks the worker model; a plan step's difficulty: wins"),
-            model: z
+            model: schema
                 .string()
-                .optional()
+                .optionalField()
                 .describe("A worker model to use instead of the default, e.g. after PROVIDER: an id the repo's consent allows, like qwen3.7-plus or opencode-go/qwen3.7-plus"),
-            wait: z
+            wait: schema
                 .boolean()
-                .optional()
+                .optionalField()
                 .describe('Default true: return when every group settles or one is BLOCKED. false: return RUNNING at once; then jobs(action="wait")'),
             root: ROOT,
         },
@@ -252,20 +247,16 @@ export function buildServer(deps = {}) {
     server.registerTool("research", {
         description: "Find and explain code in this repository: asks the cheap read-only research worker a question (it reads the working tree, uncommitted changes included). Returns a short answer with path:line refs and a confidence; verify low-confidence answers before acting.",
         inputSchema: {
-            question: z
-                .string()
-                .min(1)
-                .max(2000)
+            question: schema
+                .string({ min: 1, max: 2000 })
                 .describe("The question, e.g. where is JWT validated and how are expiry errors mapped?"),
-            paths: z
+            paths: schema
                 .string()
-                .optional()
+                .optionalField()
                 .describe('Comma-separated repo-relative paths to limit the search to, e.g. "src/auth, src/app.ts"'),
-            max_words: z
-                .number()
-                .int()
-                .positive()
-                .optional()
+            max_words: schema
+                .integer({ positive: true })
+                .optionalField()
                 .describe("Answer length cap in words; default 200, at most 600"),
             root: ROOT,
         },
@@ -295,10 +286,9 @@ export function buildServer(deps = {}) {
     server.registerTool("reply", {
         description: "Answer a BLOCKED job's question and resume its worker in the same session. Returns the job's next result block (OK, FAIL, or BLOCKED again); for a job in a batch, the batch block at its next settlement.",
         inputSchema: {
-            job: z.string().describe('The BLOCKED job id, e.g. "j6a90"'),
-            answer: z
-                .string()
-                .max(500)
+            job: schema.string().describe('The BLOCKED job id, e.g. "j6a90"'),
+            answer: schema
+                .string({ max: 500 })
                 .describe('An option letter (a-d), or a short free-text answer; for several numbered questions, one answer each: "1a, 2b" or "1a, 2: use redis"'),
             root: ROOT,
         },
@@ -317,19 +307,16 @@ export function buildServer(deps = {}) {
     server.registerTool("jobs", {
         description: "List jobs, show a job's last result block again, wait for a job or batch to settle, or cancel a running job (keeps its worktree).",
         inputSchema: {
-            action: z
+            action: schema
                 .enum(["list", "show", "wait", "cancel"])
                 .describe("list: one line per job; show: a job's last block; wait: block until the job's or batch's next result, then return it; cancel: stop a running job"),
-            job: z
+            job: schema
                 .string()
-                .optional()
+                .optionalField()
                 .describe("Job id, e.g. j7f3a (show, wait, cancel), or batch id, e.g. b4k1x (wait)"),
-            seconds: z
-                .number()
-                .int()
-                .min(1)
-                .max(600)
-                .optional()
+            seconds: schema
+                .integer({ min: 1, max: 600 })
+                .optionalField()
                 .describe("wait only: give up after this many seconds and return the job's latest progress if it is still running"),
             root: ROOT,
         },
@@ -351,10 +338,10 @@ export function buildServer(deps = {}) {
     server.registerTool("land", {
         description: "Land or discard finished jobs that did not land (PARTIAL, FAIL, CONFLICT…). apply: 3-way applies a job's worktree changes to your working tree, uncommitted (a conflict leaves the tree untouched); discard: deletes its worktree. One line per job.",
         inputSchema: {
-            job: z
+            job: schema
                 .string()
                 .describe('Job id, or several comma-separated in landing order, e.g. "j3d55" or "j3d54,j3d55" (apply stops at the first that fails)'),
-            action: z.enum(["apply", "discard"]).describe("apply: land the job's changes; discard: delete its worktree"),
+            action: schema.enum(["apply", "discard"]).describe("apply: land the job's changes; discard: delete its worktree"),
             root: ROOT,
         },
     }, async (input, extra) => {

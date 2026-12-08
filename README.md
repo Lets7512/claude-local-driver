@@ -13,7 +13,7 @@ The driver server runs the checks itself; only proven work lands, uncommitted.
 [![Codex plugin](https://img.shields.io/badge/Codex-plugin-111?style=flat-square)](docs/install.md#codex)
 [![omp plugin](https://img.shields.io/badge/omp-plugin-f86b1d?style=flat-square)](docs/install.md#omp)
 [![Tests](https://img.shields.io/github/actions/workflow/status/Lets7512/claude-local-driver/test.yml?branch=main&style=flat-square&label=tests)](https://github.com/Lets7512/claude-local-driver/actions/workflows/test.yml)
-[![Version](https://img.shields.io/badge/version-0.1.4-111?style=flat-square)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-0.1.5-111?style=flat-square)](CHANGELOG.md)
 [![License: MIT](https://img.shields.io/badge/license-MIT-111?style=flat-square)](LICENSE)
 [![Node ≥20](https://img.shields.io/badge/node-%E2%89%A520-111?style=flat-square)](https://nodejs.org)
 
@@ -46,9 +46,9 @@ task can do that work, as long as something makes it prove the result.
 
 ## Install
 
-The plugin ships compiled JavaScript (`dist/`) and launches through `bin/*.mjs`. Its two runtime
-dependencies (zod and the MCP SDK) are installed once, inside the plugin folder, on first use; the
-worker engine is fetched through `npx` when no local OpenCode binary is installed.
+The plugin ships compiled JavaScript (`dist/`) with **zero runtime dependencies**, so it boots
+immediately with no `npm install` step after install. The worker engine (`opencode-ai`) is used if
+installed locally, or fetched once through `npx` on the first job.
 
 ### Claude Code
 
@@ -101,18 +101,14 @@ claude plugin install claude-local-driver@claude-local-driver
   OpenCode Zen, or any OpenAI-compatible endpoint
 - An API key with a few dollars on it (a local Ollama needs none)
 
-Set up a provider from a terminal. From a plugin install:
-
-```bash
-npx -y --allow-git=all github:Lets7512/claude-local-driver login
-```
-
+Set up a provider without leaving your installed plugin. Run `/claude-local-driver:login` in
+Claude Code to get the exact local `node …/bin/cli.mjs login` path on your machine, or use
+`/claude-local-driver:locallm` directly for any local or custom OpenAI-compatible endpoint.
 From a working copy:
 
 ```bash
 node bin/cli.mjs login
 ```
-
 It asks for the provider, the worker models and the key (hidden), checks the key, and stores the
 login in OpenCode's credential store. The key never reaches Claude, and the plugin never reads it.
 
@@ -180,6 +176,7 @@ The first word decides what Claude does next.
 | `/claude-local-driver:model` | `$claude-local-driver:model` | Main, medium, hard, research, escalation and fallback models |
 | `/claude-local-driver:provider` | `$claude-local-driver:provider` | Switch to another provider you already logged in to |
 | `/claude-local-driver:locallm` | `$claude-local-driver:locallm` | Point the worker at a local or custom OpenAI-compatible endpoint (base URL, model, key) |
+| `/claude-local-driver:login` | `$claude-local-driver:login` | Show the exact local `login` command for your installed plugin |
 
 Follow a running job in a second terminal:
 
@@ -196,13 +193,7 @@ vendor API. Point the driver at it in one command:
 /claude-local-driver:locallm --url http://127.0.0.1:8080/v1 --model qwen2.5-coder
 ```
 
-In a terminal, the same command without flags asks for the URL, lists the endpoint's models, and
-prompts for an API key with hidden input:
-
-```bash
-npx -y --allow-git=all github:Lets7512/claude-local-driver locallm
-```
-
+Or run `node <plugin-root>/bin/cli.mjs locallm` in a terminal to type the key with hidden input.
 A key typed there is written to a `0600` file beside the user config and referenced as `{file:…}`;
 it is never printed and never reaches Claude. Use `--key-file /abs/path` or `--key-env VAR` to
 reference one that already exists, and `--no-key` for servers that need none. `--context`,

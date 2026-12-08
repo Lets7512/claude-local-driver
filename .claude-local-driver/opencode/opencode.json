@@ -1,0 +1,58 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  "small_model": "openrouter/deepseek/deepseek-v4.1-flash",
+  "provider": {
+    "openrouter": {
+      "models": {
+        "deepseek/deepseek-v4.1-flash": {
+          "options": {
+            "provider": {
+              "data_collection": "deny",
+              "sort": "throughput"
+            }
+          }
+        },
+        "qwen/qwen3.8-flash": {
+          "options": {
+            "provider": {
+              "data_collection": "deny",
+              "sort": "throughput"
+            }
+          }
+        },
+        "z-ai/glm-5.3-flash": {
+          "options": {
+            "provider": {
+              "data_collection": "deny",
+              "sort": "throughput"
+            }
+          }
+        },
+        "qwen/qwen3.7-plus": {
+          "options": {
+            "provider": {
+              "data_collection": "deny",
+              "sort": "throughput"
+            }
+          }
+        },
+        "z-ai/glm-5.3": {
+          "options": {
+            "provider": {
+              "data_collection": "deny",
+              "sort": "throughput"
+            }
+          }
+        },
+        "moonshotai/kimi-k3": {
+          "options": {
+            "provider": {
+              "data_collection": "deny",
+              "sort": "throughput"
+            }
+          }
+        }
+      }
+    }
+  }
+}

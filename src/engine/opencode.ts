@@ -29,10 +29,12 @@ import { OPENCODE_PIN, opencodeLaunch } from "./binary.js";
 import { opencodeConfig, opencodeEnvironment, writeConfigDir } from "./config.js";
 import { createSession, type SessionDeps } from "./session.js";
 import { isRecord, type SdkClient } from "./sdk-types.js";
+import { createHttpClient } from "./http-client.js";
 
 /** The bundled server's own session database, so a user's newer OpenCode database is never migrated. */
 export const OPENCODE_DB = "claude-local-driver-opencode.db";
 const BOOT_TIMEOUT_MS = 15_000;
+const NPX_BOOT_TIMEOUT_MS = 180_000;
 const STOP_GRACE_MS = 3_000;
 
 export type SpawnedProcess = {
@@ -83,14 +85,7 @@ function defaultSpawn(): SpawnImpl {
 }
 
 async function defaultCreateClient(config: { baseUrl: string; headers?: Record<string, string> }): Promise<SdkClient> {
-  // Optional dependency: a static import would fail at install time on machines that never run a worker.
-  const specifier = "@opencode-ai/sdk/v2";
-  const module: unknown = await import(specifier).catch(() => undefined);
-  const create = isRecord(module) ? module.createOpencodeClient : undefined;
-  if (typeof create !== "function") {
-    throw new DriverError("ENGINE_UNAVAILABLE", "the OpenCode SDK is not installed; reinstall claude-local-driver");
-  }
-  return create(config) as SdkClient;
+  return createHttpClient(config);
 }
 
 function authHeaders(password: string): Record<string, string> | undefined {
@@ -111,7 +106,7 @@ function offlineRoute(provider: Provider): Route {
 /** Boot a server and resolve the URL it listens on, or reject with ENGINE_UNAVAILABLE. */
 async function spawnServer(args: {
   spawnImpl: SpawnImpl;
-  launch: { command: string; args: string[] };
+  launch: { command: string; args: string[]; viaNpx?: boolean };
   configDir: string;
   password: string;
   env: NodeJS.ProcessEnv;
@@ -359,14 +354,14 @@ async function boot(args: {
   if (external) {
     url = external;
   } else {
-    const launch = args.options.binary ? { command: args.options.binary, args: [] } : opencodeLaunch();
+    const launch = args.options.binary ? { command: args.options.binary, args: [], viaNpx: false } : opencodeLaunch();
     const spawned = await spawnServer({
       spawnImpl: args.options.spawnImpl ?? defaultSpawn(),
       launch,
       configDir,
       password,
       env: args.env,
-      timeoutMs: args.bootTimeoutMs,
+      timeoutMs: args.options.bootTimeoutMs ?? (launch.viaNpx ? NPX_BOOT_TIMEOUT_MS : BOOT_TIMEOUT_MS),
     });
     url = spawned.url;
     child = spawned.child;

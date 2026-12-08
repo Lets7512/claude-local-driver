@@ -56,21 +56,29 @@ export function select(
     };
     const done = (): void => {
       input.off("keypress", onKey);
+      input.off("end", onEnd);
       input.setRawMode?.(false);
       input.pause();
       output.write("\x1b[?25h");
+    };
+    const onEnd = (): void => {
+      done();
+      reject(new Error("input ended before a choice was picked"));
     };
     function onKey(str: string | undefined, key: { name?: string; ctrl?: boolean } = {}): void {
       try {
         if (key.ctrl === true && key.name === "c") {
           done();
           process.exit(130);
-        } else if (key.name === "return") {
+        }
+        if (key.name === "return" || key.name === "enter") {
           const picked = options[index];
           done();
           output.write(`\x1b[${drawn}A\x1b[J${question} ${picked?.label ?? ""}\n`);
           resolve(index);
-        } else if (key.name === "up" || key.name === "down") {
+          return;
+        }
+        if (key.name === "up" || key.name === "down") {
           typed = "";
           index = (index + (key.name === "up" ? -1 : 1) + options.length) % options.length;
         } else if (str !== undefined && /^\d$/.test(str)) {
@@ -88,6 +96,7 @@ export function select(
     input.resume();
     output.write("\x1b[?25l");
     input.on("keypress", onKey);
+    input.once("end", onEnd);
     draw();
   });
 }
@@ -124,19 +133,27 @@ export async function askHidden(question: string, io: PromptIo = {}): Promise<st
     };
     const done = (): void => {
       input.off("keypress", onKey);
+      input.off("end", onEnd);
       input.setRawMode?.(false);
       input.pause();
       output.write("\n");
+    };
+    const onEnd = (): void => {
+      done();
+      resolve(value);
     };
     function onKey(str: string | undefined, key: { name?: string; ctrl?: boolean } = {}): void {
       try {
         if (key.ctrl === true && key.name === "c") {
           done();
           process.exit(130);
-        } else if (key.name === "return") {
+        }
+        if (key.name === "return" || key.name === "enter") {
           done();
           resolve(value);
-        } else if (key.name === "backspace") {
+          return;
+        }
+        if (key.name === "backspace") {
           value = value.slice(0, -1);
           draw();
         } else if (str !== undefined && str >= " " && !key.ctrl) {
@@ -152,6 +169,7 @@ export async function askHidden(question: string, io: PromptIo = {}): Promise<st
     input.setRawMode?.(true);
     input.resume();
     input.on("keypress", onKey);
+    input.once("end", onEnd);
     draw();
   });
 }

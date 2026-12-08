@@ -229,22 +229,23 @@ async function ollamaLogin(
 }
 
 /**
- * One tiny prompt to prove the key works. Skipped when the engine package is absent
- * (a plugin checkout has no npm install), and never fatal when the check only
- * discovered that the engine is unavailable.
+ * One tiny prompt to prove the key works. Skipped immediately when no local OpenCode binary
+ * is installed (fetching the 300 MB OpenCode package over `npx` belongs on the first job, not
+ * inside `login`), and never fatal when the engine is unavailable.
  */
 async function liveCheck(provider: ProviderId, ctx: CliContext): Promise<{ ok: boolean; line: string }> {
   if (ctx.env.CLD_NO_LIVE_CHECK === "1") return { ok: true, line: "key saved; live check skipped" };
   try {
+    const { createOpencodeEngine, tryOpencodeBinary } = await import("../engine/index.js");
+    if (tryOpencodeBinary() === undefined && ctx.env.CLD_OPENCODE_URL === undefined) {
+      return { ok: true, line: "key saved; live check skipped (opencode downloads on first job)" };
+    }
     const config = loadConfig(ctx.cwd);
     const route = fullRoute(
       provider,
       effectiveModels(provider, { preset: config.preset, models: config.models }, ctx.env),
       ctx.env,
     );
-    // The engine is an optional runtime dependency (a plugin checkout has no node_modules),
-    // and the guard/result hooks share this bundle: load it only when a check actually runs.
-    const { createOpencodeEngine } = await import("../engine/index.js");
     const engine = await createOpencodeEngine({
       root: ctx.cwd,
       env: ctx.env,

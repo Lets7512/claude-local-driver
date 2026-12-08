@@ -19,22 +19,17 @@ import { OPENCODE_PIN, opencodeLaunch } from "./binary.js";
 import { opencodeConfig, opencodeEnvironment, writeConfigDir } from "./config.js";
 import { createSession } from "./session.js";
 import { isRecord } from "./sdk-types.js";
+import { createHttpClient } from "./http-client.js";
 /** The bundled server's own session database, so a user's newer OpenCode database is never migrated. */
 export const OPENCODE_DB = "claude-local-driver-opencode.db";
 const BOOT_TIMEOUT_MS = 15_000;
+const NPX_BOOT_TIMEOUT_MS = 180_000;
 const STOP_GRACE_MS = 3_000;
 function defaultSpawn() {
     return (command, args, options) => spawn(command, args, options);
 }
 async function defaultCreateClient(config) {
-    // Optional dependency: a static import would fail at install time on machines that never run a worker.
-    const specifier = "@opencode-ai/sdk/v2";
-    const module = await import(specifier).catch(() => undefined);
-    const create = isRecord(module) ? module.createOpencodeClient : undefined;
-    if (typeof create !== "function") {
-        throw new DriverError("ENGINE_UNAVAILABLE", "the OpenCode SDK is not installed; reinstall claude-local-driver");
-    }
-    return create(config);
+    return createHttpClient(config);
 }
 function authHeaders(password) {
     return password ? { authorization: `Basic ${Buffer.from(`opencode:${password}`).toString("base64")}` } : undefined;
@@ -248,14 +243,14 @@ async function boot(args) {
         url = external;
     }
     else {
-        const launch = args.options.binary ? { command: args.options.binary, args: [] } : opencodeLaunch();
+        const launch = args.options.binary ? { command: args.options.binary, args: [], viaNpx: false } : opencodeLaunch();
         const spawned = await spawnServer({
             spawnImpl: args.options.spawnImpl ?? defaultSpawn(),
             launch,
             configDir,
             password,
             env: args.env,
-            timeoutMs: args.bootTimeoutMs,
+            timeoutMs: args.options.bootTimeoutMs ?? (launch.viaNpx ? NPX_BOOT_TIMEOUT_MS : BOOT_TIMEOUT_MS),
         });
         url = spawned.url;
         child = spawned.child;

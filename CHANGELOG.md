@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.5 (2026-12-08)
+
+- **Zero runtime dependencies & instant skills/login:** removed `zod`, `@modelcontextprotocol/sdk`, and `@opencode-ai/sdk` from runtime dependencies (`dependencies: {}`) via a built-in JSON-RPC 2.0 MCP server/stdio transport and a built-in OpenCode HTTP/SSE client. Deleted `bin/ensure.mjs` (no startup `npm install` or `.deps.lock` hang).
+- **Local plugin execution everywhere:** skills now invoke `node "${CLAUDE_SKILL_DIR}/../../bin/cli.mjs"` directly instead of fetching from GitHub via `npx`, and added `/claude-local-driver:login`. `NO_PROVIDER` points at the installed plugin's local `bin/cli.mjs login`.
+- **Interactive prompts & version bump fixes:** `login` skips booting OpenCode when no local binary is installed yet (15s freeze removed), `select` no longer redraws the menu after Enter and supports EOF/numpad Enter cleanly, and `tools/bump-version.mjs` refuses version regressions against manifests/tags/`package-lock.json` and keeps `package-lock.json` in sync.
+
 ## 0.1.4 (2026-12-08)
 
 - **Plain HTTP allowed on custom endpoints:** `locallm` and `login --local` now warn instead of rejecting when a custom endpoint uses `http://` on a non-private host, and `login --local` also accepts pasting an API key directly (stored mode `0600` beside the user config).

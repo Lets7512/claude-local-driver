@@ -50,36 +50,29 @@ claude plugin marketplace add "$PWD"
 claude plugin install claude-local-driver@claude-local-driver
 ```
 
-The MCP server runs `node ${CLAUDE_PLUGIN_ROOT}/dist/mcp.mjs`; `dist/` is committed so this works
-without a build. If you change `src/`, rerun `npm run bundle`.
+The MCP server runs `node ${CLAUDE_PLUGIN_ROOT}/bin/mcp.mjs`, and every skill runs `node
+${CLAUDE_SKILL_DIR}/../../bin/cli.mjs`; `dist/` is committed and has zero runtime dependencies, so
+nothing installs at startup. If you change `src/`, rerun `npm run build`.
 
 ## First login
 
-From a terminal, without a clone:
+Run `/claude-local-driver:login` inside Claude Code to see the exact `node <plugin>/bin/cli.mjs login`
+command for your installed plugin, and run that command in a terminal. (Keys are typed into a hidden
+prompt and written to OpenCode's credential store, never to chat.)
 
-```bash
-npx -y --allow-git=all github:Lets7512/claude-local-driver login
-```
-
-Or from a working copy:
+From a working copy:
 
 ```bash
 node bin/cli.mjs login
 ```
 
-Pick a provider, press Enter for the recommended models, paste the key. The key is written to
-OpenCode's credential store, not to this plugin's config and never to chat.
+A local or custom OpenAI-compatible endpoint needs no terminal step:
 
-A local or custom OpenAI-compatible endpoint is one command instead:
-
-```bash
-npx -y --allow-git=all github:Lets7512/claude-local-driver locallm
+```
+/claude-local-driver:locallm --url http://127.0.0.1:8080/v1 --model qwen2.5-coder
 ```
 
-It asks for the base URL, lists the endpoint's models, and takes an optional API key with hidden
-input (the key goes to a `0600` file, never to chat). `/claude-local-driver:locallm --url … --model …`
-does the non-secret part from inside a session.
-
+Or in a terminal with hidden key input: `node <plugin>/bin/cli.mjs locallm`.
 The worker engine (`opencode-ai` 1.19.x) is resolved locally when installed, or fetched once through
 `npx` when it is not. The first job on a slow connection can take a minute while that happens.
 

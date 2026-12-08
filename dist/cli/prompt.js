@@ -33,9 +33,14 @@ export function select(question, options, initial = 0, io = {}) {
         };
         const done = () => {
             input.off("keypress", onKey);
+            input.off("end", onEnd);
             input.setRawMode?.(false);
             input.pause();
             output.write("\x1b[?25h");
+        };
+        const onEnd = () => {
+            done();
+            reject(new Error("input ended before a choice was picked"));
         };
         function onKey(str, key = {}) {
             try {
@@ -43,13 +48,14 @@ export function select(question, options, initial = 0, io = {}) {
                     done();
                     process.exit(130);
                 }
-                else if (key.name === "return") {
+                if (key.name === "return" || key.name === "enter") {
                     const picked = options[index];
                     done();
                     output.write(`\x1b[${drawn}A\x1b[J${question} ${picked?.label ?? ""}\n`);
                     resolve(index);
+                    return;
                 }
-                else if (key.name === "up" || key.name === "down") {
+                if (key.name === "up" || key.name === "down") {
                     typed = "";
                     index = (index + (key.name === "up" ? -1 : 1) + options.length) % options.length;
                 }
@@ -70,6 +76,7 @@ export function select(question, options, initial = 0, io = {}) {
         input.resume();
         output.write("\x1b[?25l");
         input.on("keypress", onKey);
+        input.once("end", onEnd);
         draw();
     });
 }
@@ -106,9 +113,14 @@ export async function askHidden(question, io = {}) {
         };
         const done = () => {
             input.off("keypress", onKey);
+            input.off("end", onEnd);
             input.setRawMode?.(false);
             input.pause();
             output.write("\n");
+        };
+        const onEnd = () => {
+            done();
+            resolve(value);
         };
         function onKey(str, key = {}) {
             try {
@@ -116,11 +128,12 @@ export async function askHidden(question, io = {}) {
                     done();
                     process.exit(130);
                 }
-                else if (key.name === "return") {
+                if (key.name === "return" || key.name === "enter") {
                     done();
                     resolve(value);
+                    return;
                 }
-                else if (key.name === "backspace") {
+                if (key.name === "backspace") {
                     value = value.slice(0, -1);
                     draw();
                 }
@@ -138,6 +151,7 @@ export async function askHidden(question, io = {}) {
         input.setRawMode?.(true);
         input.resume();
         input.on("keypress", onKey);
+        input.once("end", onEnd);
         draw();
     });
 }

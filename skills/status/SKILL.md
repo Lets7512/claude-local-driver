@@ -3,9 +3,12 @@ name: status
 description: Show recent driver jobs, the worker's spend, this repository's consent, and what the next job will run.
 argument-hint: ""
 disable-model-invocation: true
-allowed-tools: Bash(npx -y --allow-git=all github:Lets7512/claude-local-driver status)
+allowed-tools:
+  - Bash(node ${CLAUDE_SKILL_DIR}/../../bin/cli.mjs status)
 ---
 
-!`npx -y --allow-git=all github:Lets7512/claude-local-driver status`
+!`node "${CLAUDE_SKILL_DIR}/../../bin/cli.mjs" status`
 
 Read-only. Report the output in at most three lines; do not start a job from here.
+
+If no output appears above (Codex/omp): resolve this skill's folder and run `node <skill-dir>/../../bin/cli.mjs status` once.

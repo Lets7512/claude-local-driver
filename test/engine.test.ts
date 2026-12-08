@@ -1,3 +1,4 @@
+import { createServer } from "node:http";
 import { mkdtemp, mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -12,6 +13,7 @@ import {
   SECRETS_PLUGIN,
   WORKER_AGENT,
   WORKER_PROMPT,
+  createHttpClient,
   createOpencodeEngine,
   createSession,
   finishReport,
@@ -791,5 +793,52 @@ describe("engine boot", () => {
       engine.start(sessionOptions({ directory: dir, model: model("m1", "local") })),
     ).rejects.toMatchObject({ code: "OPERATION_IN_PROGRESS" });
     release();
+  });
+});
+
+describe("http client", () => {
+  it("creates a session, prompts, and streams SSE events over HTTP", async () => {
+    const seen: string[] = [];
+    const server = createServer((req, res) => {
+      const url = new URL(req.url ?? "/", "http://127.0.0.1");
+      seen.push(`${req.method} ${url.pathname}${url.search}`);
+      if (req.method === "POST" && url.pathname === "/session") {
+        res.setHeader("content-type", "application/json");
+        res.end(JSON.stringify({ id: "s-http" }));
+        return;
+      }
+      if (req.method === "POST" && url.pathname === "/session/s-http/prompt_async") {
+        res.statusCode = 204;
+        res.end();
+        return;
+      }
+      if (req.method === "GET" && url.pathname === "/event") {
+        res.writeHead(200, { "content-type": "text/event-stream" });
+        res.write(`data: ${JSON.stringify({ type: "server.connected", properties: {} })}\n\n`);
+        res.write(`data: ${JSON.stringify({ type: "session.idle", properties: { sessionID: "s-http" } })}\n\n`);
+        res.end();
+        return;
+      }
+      res.statusCode = 404;
+      res.end();
+    });
+    await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", () => resolve()));
+    try {
+      const address = server.address();
+      if (typeof address !== "object" || address === null) throw new Error("expected address");
+      const client = createHttpClient({ baseUrl: `http://127.0.0.1:${address.port}` });
+      const created = await client.session.create({ directory: "/repo" });
+      expect(created.data?.id).toBe("s-http");
+      const { stream } = await client.event.subscribe({ directory: "/repo" });
+      const events: string[] = [];
+      for await (const event of stream) events.push(event.type);
+      expect(events).toEqual(["server.connected", "session.idle"]);
+      const prompted = await client.session.promptAsync({ sessionID: "s-http", directory: "/repo", parts: [{ type: "text", text: "hi" }] });
+      expect(prompted.error).toBeUndefined();
+      expect(seen).toContain("POST /session?directory=%2Frepo");
+      expect(seen).toContain("POST /session/s-http/prompt_async?directory=%2Frepo");
+    } finally {
+      await new Promise<void>((resolve) => server.close(() => resolve()));
+    }
   });
 });

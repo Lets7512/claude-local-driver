@@ -22,17 +22,54 @@ const write = (p, s) => writeFileSync(join(REPO, p), s);
 const current = JSON.parse(read("package.json")).version;
 const arg = process.argv[2] ?? "patch";
 
+function parseSemver(v) {
+  const m = /^(\d+)\.(\d+)\.(\d+)$/.exec(v);
+  if (!m) throw new Error(`invalid version "${v}"`);
+  return [Number(m[1]), Number(m[2]), Number(m[3])];
+}
+
+function compareSemver(a, b) {
+  const [a0, a1, a2] = parseSemver(a);
+  const [b0, b1, b2] = parseSemver(b);
+  return a0 - b0 || a1 - b1 || a2 - b2;
+}
+
+function highestExistingVersion() {
+  const candidates = [current];
+  try {
+    const tags = execFileSync("git", ["tag", "--list", "v*.*.*"], { cwd: REPO, encoding: "utf8" });
+    for (const line of tags.split(/\r?\n/)) {
+      const tag = line.trim().replace(/^v/, "");
+      if (/^\d+\.\d+\.\d+$/.test(tag)) candidates.push(tag);
+    }
+  } catch {
+    // outside git: use manifests alone
+  }
+  for (const file of ["plugin.json", ".claude-plugin/plugin.json", ".codex-plugin/plugin.json", "package-lock.json"]) {
+    try {
+      const v = JSON.parse(read(file)).version;
+      if (typeof v === "string" && /^\d+\.\d+\.\d+$/.test(v)) candidates.push(v);
+    } catch {}
+  }
+  return candidates.sort(compareSemver).at(-1);
+}
+
 function nextVersion(from, spec) {
-  if (/^\d+\.\d+\.\d+$/.test(spec)) return spec;
-  const [major = 0, minor = 0, patch = 0] = from.split(".").map((n) => Number.parseInt(n, 10));
+  if (/^\d+\.\d+\.\d+$/.test(spec)) {
+    if (compareSemver(spec, from) <= 0) {
+      throw new Error(`refusing to regress or stay at ${from} (requested ${spec})`);
+    }
+    return spec;
+  }
+  const [major, minor, patch] = parseSemver(from);
   if (spec === "patch") return `${major}.${minor}.${patch + 1}`;
   if (spec === "minor") return `${major}.${minor + 1}.0`;
   if (spec === "major") return `${major + 1}.0.0`;
   throw new Error(`unknown bump "${spec}"; use patch | minor | major | X.Y.Z`);
 }
 
-const version = nextVersion(current, arg);
-if (version === current) throw new Error(`version is already ${version}`);
+const floor = highestExistingVersion();
+const version = nextVersion(floor, arg);
 
 const files = ["package.json", "plugin.json", ".claude-plugin/plugin.json", ".codex-plugin/plugin.json"];
 for (const file of files) {
@@ -42,6 +79,11 @@ for (const file of files) {
   write(file, next);
 }
 
+// Keep package-lock.json's root version in sync without network calls.
+const lock = JSON.parse(read("package-lock.json"));
+lock.version = version;
+if (lock.packages?.[""]) lock.packages[""].version = version;
+write("package-lock.json", JSON.stringify(lock, null, 2) + "\n");
 const badge = read("README.md").replace(/badge\/version-\d+\.\d+\.\d+-/, `badge/version-${version}-`);
 write("README.md", badge);
 

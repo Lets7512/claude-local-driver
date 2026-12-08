@@ -1,10 +1,8 @@
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { z } from "zod";
 import { PACKAGE_MANAGERS } from "./deny.js";
 const PLAIN_NAME = /^[\w:@./-]+$/;
 const MAKE_TARGET = /^([A-Za-z0-9][\w.-]*)\s*:(?!=)/gm;
-const PackageJson = z.object({ scripts: z.record(z.string(), z.string()).optional() });
 /** Script names from a package.json, or none when the file is unreadable or malformed. */
 function packageScripts(dir) {
     const path = join(dir, "package.json");
@@ -17,10 +15,14 @@ function packageScripts(dir) {
     catch {
         return [];
     }
-    const parsed = PackageJson.safeParse(raw);
-    if (!parsed.success)
+    if (typeof raw !== "object" || raw === null || Array.isArray(raw) || !("scripts" in raw))
         return [];
-    return Object.keys(parsed.data.scripts ?? {}).filter((name) => PLAIN_NAME.test(name));
+    const scripts = raw.scripts;
+    if (typeof scripts !== "object" || scripts === null || Array.isArray(scripts))
+        return [];
+    return Object.entries(scripts)
+        .filter(([name, value]) => typeof value === "string" && PLAIN_NAME.test(name))
+        .map(([name]) => name);
 }
 /**
  * The project's own runnable scripts: package.json scripts under each package

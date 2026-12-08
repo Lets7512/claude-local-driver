@@ -1,25 +1,40 @@
 import { basename, join } from "node:path";
-import { z } from "zod";
+import { isPlainObject, loadConfig, localServer, ollamaConfig } from "../config/index.js";
 import { PROVIDER_IDS, } from "../domain.js";
-import { loadConfig, localServer, ollamaConfig } from "../config/index.js";
 import { effectiveModels, fullRoute, modelName, routeModels } from "../routing/index.js";
 import { ensureDir, readJsonFile, writeJsonAtomic } from "../util/atomic.js";
 /** Providers whose upstream is picked per request, so the approved route is pinned. */
 const ROUTE_CHECKED = ["openrouter", "local", "ollama"];
-const ConsentSchema = z.object({
-    mode: z.enum(["all", "zdr-only", "models"]),
-    provider: z.enum(PROVIDER_IDS),
-    models: z.array(z.string()).optional(),
-    route: z.array(z.string()).optional(),
-    approvedAt: z.string(),
-});
+const MODES = ["all", "zdr-only", "models"];
+const isStringList = (value) => Array.isArray(value) && value.every((entry) => typeof entry === "string");
+function parseConsent(raw) {
+    if (!isPlainObject(raw))
+        return undefined;
+    const { mode, provider, models, route, approvedAt } = raw;
+    if (typeof mode !== "string" || !MODES.includes(mode))
+        return undefined;
+    if (typeof provider !== "string" || !PROVIDER_IDS.includes(provider))
+        return undefined;
+    if (typeof approvedAt !== "string")
+        return undefined;
+    if (models !== undefined && !isStringList(models))
+        return undefined;
+    if (route !== undefined && !isStringList(route))
+        return undefined;
+    return {
+        mode: mode,
+        provider: provider,
+        ...(models === undefined ? {} : { models }),
+        ...(route === undefined ? {} : { route }),
+        approvedAt,
+    };
+}
 export function consentPath(root) {
     return join(root, ".claude-local-driver", "consent.json");
 }
 /** The stored consent for this repository, or `undefined` when absent or damaged. */
 export function readConsent(root) {
-    const parsed = ConsentSchema.safeParse(readJsonFile(consentPath(root)));
-    return parsed.success ? parsed.data : undefined;
+    return parseConsent(readJsonFile(consentPath(root)));
 }
 /** The route this repository resolves to right now, before consent filtering. */
 export function currentRoute(root, provider) {
