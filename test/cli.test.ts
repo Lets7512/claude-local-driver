@@ -150,12 +150,12 @@ describe("allow", () => {
     expect(output(none.stdout as Sink)).toContain("no worker provider");
   });
 
-  it("accepts a repository path via positional arg or --dir and explains outside-repo cwd cleanly", () => {
+  it("works outside a git repository without creating .git, and accepts --dir or positional path", () => {
     auth(["opencode-go"]);
     const outside = context({ cwd: xdg });
-    expect(allow([], outside)).toBe(1);
-    expect(output(outside.stdout as Sink)).toContain("Not a git repository");
-    expect(output(outside.stdout as Sink)).toContain("hint:");
+    expect(allow([], outside)).toBe(0);
+    expect(existsSync(join(xdg, ".claude-local-driver", "consent.json"))).toBe(true);
+    expect(existsSync(join(xdg, ".git"))).toBe(false);
 
     const viaDir = context({ cwd: xdg });
     expect(allow(["--dir", root], viaDir)).toBe(0);

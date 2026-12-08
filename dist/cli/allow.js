@@ -6,7 +6,7 @@
  * list. The consent names the provider logged in now; a later switch asks again.
  */
 import { appendFileSync, existsSync, readFileSync } from "node:fs";
-import { join } from "node:path";
+import { join, resolve } from "node:path";
 import { consentGate, writeConsent } from "../consent/index.js";
 import { renderConsent } from "../report/index.js";
 import { detectProvider, LOGIN_COMMAND, providerLabel, usableProviders } from "../providers/index.js";
@@ -62,6 +62,8 @@ function parseAllowArgs(args) {
  * `.git/info/exclude`, never the tracked `.gitignore`. Already-ignored is a no-op.
  */
 export function excludeStateDir(root) {
+    if (!gitResult(root, ["rev-parse", "--git-dir"]).ok)
+        return false;
     const ignored = gitResult(root, ["check-ignore", "-q", ".claude-local-driver"]);
     if (ignored.ok)
         return false;
@@ -103,11 +105,12 @@ export function allow(args, ctx) {
     try {
         root = projectRoot(target);
     }
-    catch (err) {
-        // In some Claude Code sessions (opened in ~) cwd is not a repository yet; fall back cleanly.
-        out(`✗ ${err.message}`);
-        out("  hint: cd into your git repository, or pass the repository path: /claude-local-driver:allow <path>");
-        return 1;
+    catch {
+        root = resolve(target);
+        if (!existsSync(root)) {
+            out(`✗ directory does not exist: ${root}`);
+            return 1;
+        }
     }
     const consent = {
         ...parsed.mode,

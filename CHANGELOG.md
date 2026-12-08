@@ -1,5 +1,7 @@
 # Changelog
 
+## 0.1.7 (2026-12-08)
+
 ## 0.1.6 (2026-12-08)
 
 - **Graceful `/allow` outside a git repository (issue #2):** skills no longer abort prompt expansion when a command exits 1 (`|| true` in inline bash), `allow` prints a clear hint instead of throwing when Claude Code's shell `cwd` is `~`, and `allow` now accepts an explicit repository path (`--dir <repo>` or positional `<repo>`).

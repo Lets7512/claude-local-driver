@@ -7,7 +7,7 @@
  */
 
 import { appendFileSync, existsSync, readFileSync } from "node:fs";
-import { join } from "node:path";
+import { join, resolve } from "node:path";
 import type { Consent, ProviderId } from "../domain.js";
 import { consentGate, writeConsent } from "../consent/index.js";
 import { renderConsent } from "../report/index.js";
@@ -61,6 +61,7 @@ function parseAllowArgs(args: string[]): AllowParsed | undefined {
  * `.git/info/exclude`, never the tracked `.gitignore`. Already-ignored is a no-op.
  */
 export function excludeStateDir(root: string): boolean {
+  if (!gitResult(root, ["rev-parse", "--git-dir"]).ok) return false;
   const ignored = gitResult(root, ["check-ignore", "-q", ".claude-local-driver"]);
   if (ignored.ok) return false;
   const file = join(root, ".git", "info", "exclude");
@@ -100,11 +101,12 @@ export function allow(args: string[], ctx: CliContext): number {
   let root: string;
   try {
     root = projectRoot(target);
-  } catch (err) {
-    // In some Claude Code sessions (opened in ~) cwd is not a repository yet; fall back cleanly.
-    out(`✗ ${(err as Error).message}`);
-    out("  hint: cd into your git repository, or pass the repository path: /claude-local-driver:allow <path>");
-    return 1;
+  } catch {
+    root = resolve(target);
+    if (!existsSync(root)) {
+      out(`✗ directory does not exist: ${root}`);
+      return 1;
+    }
   }
   const consent: Consent = {
     ...parsed.mode,
