@@ -14,6 +14,8 @@ import { guard, hook, patchEdits } from "../src/cli/hook.js";
 import { scan, toolTarget, watchState } from "../src/cli/watch.js";
 import { withModelPick } from "../src/cli/model.js";
 import { userConfigPath } from "../src/config/index.js";
+import { login } from "../src/cli/login.js";
+import { PassThrough } from "node:stream";
 
 const savedEnv = { ...process.env };
 let root: string;
@@ -396,5 +398,30 @@ describe("main", () => {
       const ctx = context();
       expect(await main(argv, { ...ctx })).toBe(1);
     }
+  });
+});
+
+describe("login --local", () => {
+  it("accepts a plain http custom endpoint and a pasted key with a warning", async () => {
+    const input = new PassThrough();
+    const prompts = ["http://example.com/v1\n", "sk-pasted-key-123456\n", "qwen2.5-coder\n"];
+    const chunks: string[] = [];
+    const outSink: Sink = {
+      chunks,
+      write(chunk: string) {
+        chunks.push(chunk);
+        if (chunk.includes(": ") && prompts.length > 0) input.write(prompts.shift());
+        return true;
+      },
+    };
+    const ctx = context({ stdin: input as unknown as NodeJS.ReadStream, stdout: outSink, stderr: outSink, isTTY: true });
+    const code = await login(["--local"], ctx);
+    expect(code).toBe(0);
+    expect(output(outSink)).toContain("unencrypted");
+    const saved = readUser();
+    expect(saved.provider).toBe("local");
+    const local = saved.local as { base_url?: string; api_key_file?: string };
+    expect(local.base_url).toBe("http://example.com/v1");
+    expect(readFileSync(local.api_key_file ?? "", "utf8").trim()).toBe("sk-pasted-key-123456");
   });
 });

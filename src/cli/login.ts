@@ -9,8 +9,8 @@
  * provider; the key must be typed in a terminal.
  */
 
-import { chmodSync, existsSync, mkdirSync } from "node:fs";
-import { dirname, isAbsolute } from "node:path";
+import { chmodSync, existsSync, mkdirSync, writeFileSync } from "node:fs";
+import { dirname, isAbsolute, join } from "node:path";
 import { DriverError, type LocalServer, type ModelsConfig, type OllamaConfig, type ProviderId } from "../domain.js";
 import {
   OLLAMA_CLOUD_URL,
@@ -131,28 +131,34 @@ async function localLogin(ctx: CliContext, out: (line: string) => void, io: Prom
     return false;
   }
   if (base.startsWith("http:") && !privateHost(base)) {
-    out("✗ plain http to a public host would send code and key unencrypted; use https; nothing changed");
-    return false;
+    out("! plain http to a public host sends code and key unencrypted; use https in production");
   }
-  const keyAnswer = await ask(
-    `API key: an environment variable name, or a key file path [Enter = ${current?.api_key_env ?? current?.api_key_file ?? "none"}]: `,
-    io,
-  );
   let apiKeyEnv = current?.api_key_env;
   let apiKeyFile = current?.api_key_file;
+  const keyAnswer = await ask(
+    `API key (paste key, env var name, or file path) [Enter = ${current?.api_key_env ?? current?.api_key_file ?? "none"}]: `,
+    io,
+  );
   if (/^[A-Z_][A-Z0-9_]{0,63}$/.test(keyAnswer)) {
     apiKeyEnv = keyAnswer;
     apiKeyFile = undefined;
     if (!ctx.env[keyAnswer]) out(`! ${keyAnswer} is not set in this shell; set it where Claude Code starts`);
-  } else if (keyAnswer.length > 0 && keyAnswer !== "none") {
-    if (!isAbsolute(keyAnswer) || !existsSync(keyAnswer)) {
-      out("✗ not an environment variable name and no such file: give a variable name, or the absolute path of a file holding the key; nothing changed");
+  } else if (keyAnswer === "none") {
+    apiKeyFile = undefined;
+    apiKeyEnv = undefined;
+  } else if (keyAnswer.length > 0 && isAbsolute(keyAnswer)) {
+    if (!existsSync(keyAnswer)) {
+      out(`✗ no such key file: ${keyAnswer}; nothing changed`);
       return false;
     }
     apiKeyFile = keyAnswer;
     apiKeyEnv = undefined;
-  } else if (keyAnswer === "none") {
-    apiKeyFile = undefined;
+  } else if (keyAnswer.length > 0) {
+    const file = join(dirname(userConfigPath(ctx.env)), "local-key");
+    mkdirSync(dirname(file), { recursive: true });
+    writeFileSync(file, `${keyAnswer.trim()}\n`, { mode: 0o600 });
+    chmodSync(file, 0o600);
+    apiKeyFile = file;
     apiKeyEnv = undefined;
   }
   const modelAnswer = await ask(`Model id [Enter = ${current?.model ?? "required"}]: `, io);

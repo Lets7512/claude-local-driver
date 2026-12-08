@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.4 (2026-12-08)
+
+- **Plain HTTP allowed on custom endpoints:** `locallm` and `login --local` now warn instead of rejecting when a custom endpoint uses `http://` on a non-private host, and `login --local` also accepts pasting an API key directly (stored mode `0600` beside the user config).
+
 ## 0.1.3 (2026-12-08)
 
 - **`/locallm`: any OpenAI-compatible endpoint in one command.** `locallm --url … --model …` writes the user config, lists the endpoint's models when it can, and offers `--key`, `--key-file`, `--key-env` or `--no-key`. A key typed at the hidden prompt is written to a `0600` file and never printed. Context, output and per-million-token prices are optional.

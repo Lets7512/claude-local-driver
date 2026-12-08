@@ -55,12 +55,13 @@ describe("locallm", () => {
     expect(local.api_key_file).toBeUndefined();
   });
 
-  it("rejects public plain HTTP, bad flags, and a missing model", async () => {
-    const { ctx, out } = fixture();
-    expect(await locallm(["--url", "http://example.com/v1", "--model", "m"], ctx)).toBe(1);
+  it("warns on public plain HTTP while accepting it, and rejects bad flags and missing models", async () => {
+    const { env, ctx, out } = fixture();
+    expect(await locallm(["--url", "http://example.com/v1", "--model", "m", "--no-key", "--no-verify"], ctx)).toBe(0);
     expect(out()).toContain("unencrypted");
+    expect(JSON.parse(readFileSync(configFile(env), "utf8")).local.base_url).toBe("http://example.com/v1");
     expect(await locallm(["--bogus"], ctx)).toBe(1);
-    expect(await locallm(["--url", "http://127.0.0.1:8080/v1", "--no-key", "--no-verify"], ctx)).toBe(1);
+    expect(await locallm(["--url", "http://127.0.0.1:8080/v1", "--no-key", "--no-verify"], fixture().ctx)).toBe(1);
     expect(await locallm(["--url", "http://127.0.0.1:8080/v1", "--model", "m", "--key", "a", "--key-env", "B"], ctx)).toBe(1);
   });
 });

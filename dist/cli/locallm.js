@@ -168,8 +168,7 @@ export async function locallm(args, ctx) {
         return 1;
     }
     if (base.startsWith("http:") && !privateHost(base)) {
-        out("✗ plain http to a public host would send code and key unencrypted; use https; nothing changed");
-        return 1;
+        out("! plain http to a public host sends code and key unencrypted; use https in production");
     }
     // The key: a flag, an existing reference, or one hidden prompt. A typed key becomes a 0600 file.
     let apiKeyEnv = flags.keyEnv ?? (flags.noKey ? undefined : current?.api_key_env);
@@ -237,7 +236,7 @@ export async function locallm(args, ctx) {
     else {
         out(`✓ provider now ${providerLabel(provider.provider)}; run /claude-local-driver:allow in each repo`);
         try {
-            out(`  worker model: ${modelName(fullRoute("local").implement)}`);
+            out(`  worker model: ${modelName(fullRoute("local", {}, ctx.env).implement)}`);
         }
         catch {
             // a damaged other block is reported by the next command; the endpoint itself is saved
