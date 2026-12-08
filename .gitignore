@@ -1,0 +1,8 @@
+node_modules/
+coverage/
+*.log
+.DS_Store
+.cheapag/
+.env
+.env.*
+!.env.example

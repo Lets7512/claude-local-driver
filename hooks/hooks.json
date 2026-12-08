@@ -1,0 +1,40 @@
+{
+  "description": "claude-local-driver: SessionStart points at delegate; the optional edit guard and the take-over budget keep Claude from re-typing or re-checking the worker's work. The guard is off until /claude-local-driver:hook on.",
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "r=$(git rev-parse --show-toplevel 2>/dev/null) && { [ -f \"$r/.claude-local-driver/hook.json\" ] || [ -f \"$r/.claude-local-driver/hook/takeover\" ]; } && node \"${CLAUDE_PLUGIN_ROOT}/bin/cli.mjs\" hook guard; exit 0",
+            "timeout": 60
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "mcp__.*claude_local_driver__(delegate|jobs|reply|land)",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"${CLAUDE_PLUGIN_ROOT}/bin/cli.mjs\" hook result; exit 0",
+            "timeout": 60
+          }
+        ]
+      }
+    ],
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"${CLAUDE_PLUGIN_ROOT}/bin/cli.mjs\" hook context",
+            "timeout": 60
+          }
+        ]
+      }
+    ]
+  }
+}

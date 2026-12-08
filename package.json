@@ -1,0 +1,73 @@
+{
+  "name": "claude-local-driver",
+  "version": "0.1.0",
+  "description": "A local-first driver that hands code changes to a cheap or local model while Claude Code plans, reviews and keeps the final say.",
+  "type": "module",
+  "license": "MIT",
+  "bin": {
+    "claude-local-driver": "./bin/cli.mjs",
+    "cld": "./bin/cli.mjs"
+  },
+  "files": [
+    "dist",
+    "bin",
+    "skills",
+    "plugin.json",
+    ".claude-plugin",
+    ".codex-plugin",
+    ".omp-plugin",
+    ".mcp.json",
+    "codex.mcp.json",
+    "README.md",
+    "LICENSE",
+    "CHANGELOG.md",
+    "NOTICE"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json && node tools/postbuild.mjs",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "check": "npm run typecheck && npm test",
+    "bump": "node tools/bump-version.mjs",
+    "checksums": "node tools/checksums.mjs",
+    "prepublishOnly": "npm run build && npm test",
+    "bundle": "npm run build"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.32.1",
+    "@opencode-ai/sdk": "1.19.0",
+    "zod": "^4.6.7"
+  },
+  "optionalDependencies": {
+    "opencode-ai": "1.19.0"
+  },
+  "devDependencies": {
+    "@types/node": "^24.10.1",
+    "typescript": "^5.9.3",
+    "vitest": "^3.2.4"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "keywords": [
+    "claude-code",
+    "mcp",
+    "local-model",
+    "cheap-model",
+    "delegation",
+    "git-worktree",
+    "plugin"
+  ],
+  "author": {
+    "name": "Omar Ibrahim Sabek",
+    "url": "https://github.com/Lets7512"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Lets7512/claude-local-driver.git"
+  },
+  "homepage": "https://github.com/Lets7512/claude-local-driver",
+  "bugs": {
+    "url": "https://github.com/Lets7512/claude-local-driver/issues"
+  }
+}

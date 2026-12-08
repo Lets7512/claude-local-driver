@@ -1,0 +1,35 @@
+{
+  "name": "claude-local-driver",
+  "version": "0.1.0",
+  "description": "Claude Code plans and reviews; a cheap or local model types, in an isolated git worktree, and the server proves the change before it lands.",
+  "author": {
+    "name": "Omar Ibrahim Sabek",
+    "url": "https://github.com/Lets7512"
+  },
+  "homepage": "https://github.com/Lets7512/claude-local-driver",
+  "repository": "https://github.com/Lets7512/claude-local-driver",
+  "license": "MIT",
+  "keywords": ["delegation", "local-model", "cheap-model", "mcp", "git-worktree"],
+  "skills": "./skills/",
+  "hooks": "./hooks/hooks.json",
+  "mcpServers": "./codex.mcp.json",
+  "interface": {
+    "displayName": "Claude Local Driver",
+    "shortDescription": "A local model types; Claude decides",
+    "longDescription": "Plans stay with the frontier model. Every code change goes to a cheap or local worker in its own git worktree; the server runs the checks itself and lands only verified work, uncommitted. Failures come back as compressed evidence for a Sonnet subagent or for you.",
+    "developerName": "Omar Ibrahim Sabek",
+    "category": "Developer Tools",
+    "capabilities": ["Read", "Write", "Interactive"],
+    "websiteURL": "https://github.com/Lets7512/claude-local-driver",
+    "privacyPolicyURL": "https://github.com/Lets7512/claude-local-driver/blob/main/docs/privacy.md",
+    "defaultPrompt": [
+      "Delegate this change to the local driver",
+      "Show my driver jobs and spend",
+      "Allow this repository to send code to my local model"
+    ],
+    "brandColor": "#2f6f4e",
+    "screenshots": [],
+    "composerIcon": "./.codex-plugin/icon.png",
+    "logo": "./.codex-plugin/icon.png"
+  }
+}

@@ -1,0 +1,24 @@
+{
+  "name": "claude-local-driver",
+  "displayName": "Claude Local Driver",
+  "version": "0.1.0",
+  "description": "Claude Code plans and reviews; a cheap or local model types, in an isolated git worktree, and the server proves the change before it lands.",
+  "author": {
+    "name": "Omar Ibrahim Sabek",
+    "url": "https://github.com/Lets7512"
+  },
+  "homepage": "https://github.com/Lets7512/claude-local-driver",
+  "repository": "https://github.com/Lets7512/claude-local-driver",
+  "license": "MIT",
+  "keywords": [
+    "claude-code",
+    "mcp",
+    "local-model",
+    "cheap-model",
+    "delegation",
+    "git-worktree"
+  ],
+  "skills": "./skills/",
+  "hooks": "./hooks/mods.json",
+  "mcpServers": "./.mcp.json"
+}

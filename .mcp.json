@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "claude-local-driver": {
+      "command": "node",
+      "args": ["${CLAUDE_PLUGIN_ROOT}/bin/mcp.mjs"]
+    }
+  }
+}

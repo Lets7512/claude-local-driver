@@ -1,0 +1,25 @@
+# Changelog
+
+## 0.1.0 (2026-12-08)
+
+- **First public release.** A Claude Code / Codex / omp plugin that delegates every code change to a
+  cheap or local model while the frontier model plans and reviews.
+- **Isolated git worktrees.** Each job starts from HEAD, your uncommitted tracked changes and your
+  untracked files; dependency directories are linked, never copied.
+- **Server-side proof.** The driver runs the step's `done-when` commands itself, allows two
+  self-fixes and one escalation, detects environment failures, and checks a bug fix's reproduction
+  against the original code (`fail→pass`).
+- **Uncommitted landing.** Work lands through a 3-way apply against a throwaway index; a clash
+  leaves your tree untouched and triggers one redo, then `CONFLICT`.
+- **Bounded jobs.** Turns, working minutes and cost are capped across the whole job; questions pause
+  the clock; a crashed server turns live jobs into `CANCELLED`.
+- **Consent first.** Nothing leaves the repository until `allow`; the block names every model and
+  its known retention. `--zdr-only` and `--models` narrow it.
+- **Read-only research.** A scout answers questions from the working tree in a throwaway worktree,
+  with validated `path:line` refs and honest reproduction claims.
+- **Batches.** Plan groups run in parallel by default, serialise on overlapping files, honour
+  `needs:`, land in step order, then run one integration check with a fix job.
+- **Edit guard and take-over budget.** Optional hooks stop Claude from re-typing a delegated change
+  or re-running an `OK` job's tests, and route failures to a Sonnet subagent or the user.
+- **Cleaner core.** Explicit job phases, one budget object, injected engine/clock/id ports, Zod
+  config schemas, atomic records, and pure renderers with truncation tests.

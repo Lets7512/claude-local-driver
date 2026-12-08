@@ -1,0 +1,19 @@
+{
+  "name": "claude-local-driver",
+  "owner": {
+    "name": "Omar Ibrahim Sabek",
+    "url": "https://github.com/Lets7512"
+  },
+  "metadata": {
+    "description": "claude-local-driver: Claude plans, a cheap or local model types, and proof lands instead of guesses."
+  },
+  "plugins": [
+    {
+      "name": "claude-local-driver",
+      "source": "./",
+      "description": "Delegate every code change to a cheap or local model in an isolated git worktree. The server runs the checks, lands only proven work uncommitted, and keeps Claude in charge of planning and review.",
+      "category": "development",
+      "keywords": ["delegation", "local-model", "cheap-model", "mcp", "git-worktree"]
+    }
+  ]
+}

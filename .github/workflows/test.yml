@@ -1,0 +1,34 @@
+name: Tests
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: typecheck + tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build
+      - name: Bundle the plugin entry points
+        run: npm run bundle
+      - name: Manifests agree
+        run: npm run checksums -- --check
+      - name: Package smoke test
+        run: |
+          npm pack
+          tmp="$(mktemp -d)"
+          npm install --prefix "$tmp" ./claude-local-driver-*.tgz
+          "$tmp/node_modules/.bin/claude-local-driver" status || true
