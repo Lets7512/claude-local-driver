@@ -1,0 +1,8 @@
+ANSWER r32fo files_read=0 turns=3 cost=$0.000
+files: src/domain.ts:1
+repro: unverified (not run): `find src -maxdepth 1 -type f | sort` → `src/domain.ts` (the only regul…s/, mcp/, permissions/, plan/, providers/, report/, research/, routing/, util/, verify/, workspace/
+dead ends: none
+notes:
+domain.ts
+confidence: low
+log: .claude-local-driver/jobs/r32fo/

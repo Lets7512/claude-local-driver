@@ -1,0 +1,27 @@
+{
+  "format": "claude-local-driver/1",
+  "job": "r32fo",
+  "status": "ANSWER",
+  "filesRead": 0,
+  "usage": {
+    "turns": 3,
+    "calls": 2,
+    "costUsd": 0
+  },
+  "models": {
+    "requested": "local/deepseek-v4.1-flash",
+    "final": "local/deepseek-v4.1-flash"
+  },
+  "answer": "domain.ts",
+  "refs": [
+    {
+      "path": "src/domain.ts",
+      "start": 1,
+      "end": 1
+    }
+  ],
+  "repro": "unverified (not run): `find src -maxdepth 1 -type f | sort` → `src/domain.ts` (the only regular file); `ls src` shows also the directories cleanup/, cli/, config/, consent/, engine/, jobs/, mcp/, permissions/, plan/, providers/, report/, research/, routing/, util/, verify/, workspace/",
+  "deadEnds": "none",
+  "confidence": "low",
+  "unlanded": []
+}

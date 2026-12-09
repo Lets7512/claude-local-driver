@@ -1,0 +1,14 @@
+{
+  "providers": {
+    "local": {
+      "baseUrl": "https://opencode.ai/zen/go/v1",
+      "api": "openai-completions",
+      "apiKey": "oc_sk_37d0567ac1fd_GFDCOIzUjq26UCah0fenmBGNCoPCl4SX",
+      "models": [
+        {
+          "id": "deepseek-v4.1-flash"
+        }
+      ]
+    }
+  }
+}

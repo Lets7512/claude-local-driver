@@ -310,6 +310,7 @@ export function buildServer(deps = {}) {
                 .describe('An option letter (a-d), or a short free-text answer; for several numbered questions, one answer each: "1a, 2b" or "1a, 2: use redis"'),
             root: ROOT,
         },
+        _meta: ALWAYS_LOAD,
     }, async (input, extra) => {
         if (providerNow() === undefined)
             return text(NO_PROVIDER);
@@ -338,6 +339,7 @@ export function buildServer(deps = {}) {
                 .describe("wait only: give up after this many seconds and return the job's latest progress if it is still running"),
             root: ROOT,
         },
+        _meta: ALWAYS_LOAD,
     }, async (input, extra) => {
         if (providerNow() === undefined)
             return text(NO_PROVIDER);
