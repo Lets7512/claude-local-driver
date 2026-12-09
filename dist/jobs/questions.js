@@ -287,7 +287,6 @@ export class InteractionGate {
         if (!blocked.delete(this.job))
             return;
         entry.timer?.cancel();
-        gates.delete(this.job);
         this.options.update({ status: "RUNNING" });
         this.options.onResume?.();
         entry.resolve(result);
