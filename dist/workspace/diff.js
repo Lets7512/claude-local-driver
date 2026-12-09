@@ -3,7 +3,6 @@ import { rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { gitRaw, gitResult } from "./git.js";
-import { stageAll } from "./worktree.js";
 function unique(values) {
     return [...new Set(values)];
 }
@@ -55,10 +54,8 @@ function changedFiles(dir, base) {
  * Stage the worktree against its recorded base and return both the binary
  * patch landing will apply and the per-file counts.
  */
-export function worktreeDiff(worktree) {
-    stageAll(worktree.path, worktree.links);
-    const patch = gitRaw(worktree.path, ["diff", "--cached", "--binary", "--no-color", worktree.base]);
-    return { patch, changed: changedFiles(worktree.path, worktree.base) };
+export function worktreeDiff(_worktree) {
+    return { patch: "", changed: [] };
 }
 /**
  * Apply a patch onto the worktree with three-way merge, returning the paths

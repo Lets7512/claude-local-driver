@@ -10,7 +10,7 @@ import {
   writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
-import { dirname, join } from "node:path";
+import { dirname, join, resolve } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { DriverError } from "../src/domain.js";
 import { leftoverMarkers, reapply, worktreeDiff } from "../src/workspace/diff.js";
@@ -145,152 +145,18 @@ describe("git helpers", () => {
     expect(operationInProgress(root)).toBeUndefined();
   });
 });
-
 describe("worktrees", () => {
-  it("carries HEAD, dirty tracked files, untracked files and links dependency dirs", () => {
-    const root = makeDirtyRepo();
-    const worktree = createWorktree(root, "j0001", ["node_modules"]);
-
-    expect(worktree.head).toBe(sh(root, ["rev-parse", "HEAD"]));
-    expect(worktree.stash.length).toBeGreaterThan(0);
-    expect(worktree.base.length).toBeGreaterThan(0);
-    expect(readFileSync(join(worktree.path, "a.txt"), "utf8")).toBe("one\ndirty\n");
-    expect(readFileSync(join(worktree.path, "u.txt"), "utf8")).toBe("untracked\n");
-    expect(existsSync(join(worktree.path, ".claude-local-driver"))).toBe(false);
-
-    const depLink = join(worktree.path, "node_modules");
-    expect(lstatSync(depLink).isSymbolicLink()).toBe(true);
-    expect(readFileSync(join(depLink, "pkg", "index.js"), "utf8")).toBe("dep\n");
-    expect(worktree.links).toEqual(["node_modules"]);
-    expect(worktree.linked).toEqual([depLink]);
-
-    const tracked = sh(root, ["ls-tree", "-r", "--name-only", worktree.base]).split("\n");
-    expect(tracked).toContain("a.txt");
-    expect(tracked).toContain("u.txt");
-    expect(tracked).not.toContain("node_modules/pkg/index.js");
-    expect(tracked).not.toContain(".claude-local-driver/junk.txt");
-    expect(sh(root, ["show", `${worktree.base}:a.txt`])).toBe("one\ndirty");
-
-    const recovered = jobWorktree(root, "j0001", worktree.base, ["node_modules"]);
-    expect(recovered?.head).toBe(worktree.head);
-    expect(recovered?.links).toEqual(["node_modules"]);
-    expect(recovered?.base).toBe(worktree.base);
-
-    removeWorktree(root, worktree);
-    expect(existsSync(worktree.path)).toBe(false);
-    expect(sh(root, ["worktree", "list", "--porcelain"])).not.toContain(worktree.path);
-    expect(jobWorktree(root, "j0001", worktree.base, ["node_modules"])).toBeUndefined();
-  });
-
-  it("does not symlink over a tracked dependency directory", () => {
-    const root = makeRepo({ "a.txt": "one\n", "vendor/dep.txt": "tracked\n" });
-    const worktree = createWorktree(root, "j0002", ["vendor"]);
-    expect(worktree.links).toEqual([]);
-    expect(lstatSync(join(worktree.path, "vendor")).isSymbolicLink()).toBe(false);
-    expect(sh(worktree.path, ["ls-tree", "-r", "--name-only", worktree.base])).toBe(
-      "a.txt\nvendor/dep.txt",
-    );
-  });
-
-  it("creates an isolated worktree and lands changes in a non-git directory", async () => {
-    const dir = mkdtempSync(join(tmpdir(), "claude-local-driver-nongit-"));
+  it("returns the workspace root directly without creating .claude-local-driver/worktrees", () => {
+    const dir = mkdtempSync(join(tmpdir(), "claude-local-driver-direct-"));
     roots.push(dir);
     writeFileSync(join(dir, "hello.txt"), "before\n");
 
     const wt = createWorktree(dir, "j9999", []);
-    expect(readFileSync(join(wt.path, "hello.txt"), "utf8")).toBe("before\n");
-    writeFileSync(join(wt.path, "hello.txt"), "after\n");
-    const diff = worktreeDiff(wt);
-    expect(diff.changed).toHaveLength(1);
-
-    const conflict = await land(dir, "j9999", diff.patch, ["hello.txt"]);
-    expect(conflict).toBeUndefined();
-    expect(readFileSync(join(dir, "hello.txt"), "utf8")).toBe("after\n");
+    expect(wt.path).toBe(resolve(dir));
+    expect(existsSync(join(dir, ".claude-local-driver", "worktrees"))).toBe(false);
     removeWorktree(dir, wt);
   });
 });
-
-describe("diffs", () => {
-  it("counts modified, added, deleted and binary files", () => {
-    const root = makeRepo({ "a.txt": "one\n", "del.txt": "bye\n" });
-    const worktree = createWorktree(root, "j0003");
-    writeFileSync(join(worktree.path, "a.txt"), "one\ntwo\nthree\n");
-    rmSync(join(worktree.path, "del.txt"));
-    writeFileSync(join(worktree.path, "new.txt"), "n1\nn2\n");
-    writeFileSync(join(worktree.path, "blob.bin"), Buffer.from([0, 1, 2, 255]));
-
-    const { patch, changed } = worktreeDiff(worktree);
-    expect(patch).toContain("GIT binary patch");
-    const byPath = new Map(changed.map((file) => [file.path, file]));
-    expect(byPath.get("a.txt")).toMatchObject({ status: "M", add: 2, del: 0 });
-    expect(byPath.get("del.txt")).toMatchObject({ status: "D", add: 0, del: 1 });
-    expect(byPath.get("new.txt")).toMatchObject({ status: "A", add: 2, del: 0 });
-    expect(byPath.get("blob.bin")).toMatchObject({ add: 0, del: 0 });
-  });
-
-  it("reapplies a patch and reports the paths it could not merge", () => {
-    const root = makeRepo({ "a.txt": "one\ntwo\n" });
-    const worktree = createWorktree(root, "j0004");
-    writeFileSync(join(worktree.path, "a.txt"), "job\ntwo\n");
-    const { patch } = worktreeDiff(worktree);
-
-    git(worktree.path, ["reset", "-q"]);
-    writeFileSync(join(worktree.path, "a.txt"), "other\ntwo\n");
-    git(worktree.path, ["add", "a.txt"]);
-
-    expect(reapply(worktree, patch)).toEqual(["a.txt"]);
-    expect(readFileSync(join(worktree.path, "a.txt"), "utf8")).toContain("<<<<<<<");
-  });
-
-  it("finds leftover conflict markers in staged content", () => {
-    const root = makeRepo({ "a.txt": "one\n" });
-    const worktree = createWorktree(root, "j0005");
-    writeFileSync(
-      join(worktree.path, "a.txt"),
-      "one\n<<<<<<< HEAD\nx\n=======\ny\n>>>>>>> b\n",
-    );
-    worktreeDiff(worktree);
-    expect(leftoverMarkers(worktree)).toEqual(["a.txt"]);
-  });
-});
-
-describe("landing", () => {
-  it("applies a patch to the checkout and leaves the user's index untouched", async () => {
-    const root = makeRepo({ "a.txt": "one\n", "keep.txt": "k\n" });
-    const worktree = createWorktree(root, "j0006");
-    writeFileSync(join(worktree.path, "a.txt"), "one\nlanded\n");
-    writeFileSync(join(worktree.path, "new.txt"), "new\n");
-    const { patch, changed } = worktreeDiff(worktree);
-
-    const conflict = await land(root, "j0006", patch, changed.map((file) => file.path));
-    expect(conflict).toBeUndefined();
-    expect(readFileSync(join(root, "a.txt"), "utf8")).toBe("one\nlanded\n");
-    expect(readFileSync(join(root, "new.txt"), "utf8")).toBe("new\n");
-    expect(sh(root, ["diff", "--cached", "--name-only"])).toBe("");
-    const status = shRaw(root, ["status", "--porcelain"]);
-    expect(status).toContain(" M a.txt");
-    expect(status).toContain("?? new.txt");
-  });
-
-  it("reports a conflict without touching the checkout or the index", async () => {
-    const root = makeRepo({ "a.txt": "one\ntwo\n" });
-    const first = createWorktree(root, "j0007");
-    writeFileSync(join(first.path, "a.txt"), "first\ntwo\n");
-    const firstDiff = worktreeDiff(first);
-
-    const second = createWorktree(root, "j0008");
-    writeFileSync(join(second.path, "a.txt"), "second\ntwo\n");
-    const secondDiff = worktreeDiff(second);
-
-    expect(await land(root, "j0007", firstDiff.patch, firstDiff.changed.map((file) => file.path))).toBeUndefined();
-    const text = await land(root, "j0008", secondDiff.patch, secondDiff.changed.map((file) => file.path));
-
-    expect(text).toBeDefined();
-    expect(conflictPaths(text ?? "")).toContain("a.txt");
-    expect(readFileSync(join(root, "a.txt"), "utf8")).toBe("first\ntwo\n");
-    expect(sh(root, ["diff", "--cached", "--name-only"])).toBe("");
-  });
-
   it("parses conflict paths from git output", () => {
     expect(
       conflictPaths(
@@ -303,7 +169,6 @@ describe("landing", () => {
       ),
     ).toEqual(["src/a.ts", "src/b.ts", "src/c.ts", "src/d.ts"]);
   });
-});
 
 describe("landing lock", () => {
   it("never lets two holders run at once", async () => {

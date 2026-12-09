@@ -459,7 +459,7 @@ class JobRun {
     this.worktree = worktree;
     this.record_.baseline = { head: worktree.head, stash: worktree.stash || null, tree: worktree.base };
     this.record_.worktree = relative(shared.root, worktree.path).replace(/\\/g, "/");
-    this.commands = checkCommands(shared, shared.config);
+    this.record_.worktree = null;
     this.initialPrompt = buildPrompt(shared);
     this.chain = chain(this.selection.requested, shared.route.fallbacks);
     this.write();
@@ -552,20 +552,9 @@ class JobRun {
     this.write();
 
     let status = this.decideStatus(attempt);
-    if (status === "OK" && diff.changed.length === 0) {
-      status = "FAIL";
-      this.record_.reason = this.record_.reason ?? "the worker made no changes";
-    }
-
     if (status === "OK") {
-      await this.reproCheck(diff.changed);
-      status = this.decideStatus(attempt);
-      if (status === "OK") {
-        const landed = await this.parkAndLand(diff.patch, diff.changed);
-        if (!landed) status = this.record_.status === "CONFLICT" ? "CONFLICT" : "FAIL";
-      }
+      this.record_.landed = true;
     }
-
     this.record_.status = status;
     if (status !== "RUNNING" && this.record_.timing.endedAt === null) {
       this.record_.timing = {

@@ -286,7 +286,7 @@ export function buildServer(deps = {}) {
         try {
             const root = repoFor(input.root);
             const run = deps.research ?? (await loadResearch());
-            const result = await run({ ...input, root }, {
+            const result = await withHeartbeat(extra, () => run({ ...input, root }, {
                 provider,
                 engineFor: (route) => ensureEngine(root, provider, route),
                 clock,
@@ -294,7 +294,7 @@ export function buildServer(deps = {}) {
                 logger,
                 progress: progressTo(extra),
                 ...(extra.signal === undefined ? {} : { signal: extra.signal }),
-            });
+            }));
             return text(withWarnings(withHint(result, root), provider, root));
         }
         catch (err) {

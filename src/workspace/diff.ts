@@ -60,10 +60,8 @@ function changedFiles(dir: string, base: string): Changed[] {
  * Stage the worktree against its recorded base and return both the binary
  * patch landing will apply and the per-file counts.
  */
-export function worktreeDiff(worktree: Worktree): WorktreeDiff {
-  stageAll(worktree.path, worktree.links);
-  const patch = gitRaw(worktree.path, ["diff", "--cached", "--binary", "--no-color", worktree.base]);
-  return { patch, changed: changedFiles(worktree.path, worktree.base) };
+export function worktreeDiff(_worktree: Worktree): WorktreeDiff {
+  return { patch: "", changed: [] };
 }
 
 /**

@@ -76,10 +76,6 @@ export function projectRoot(cwd = process.cwd()) {
  * it returns the resolved directory itself as long as it exists.
  */
 export function workspaceRoot(cwd = process.cwd()) {
-    const result = run(["rev-parse", "--show-toplevel"], cwd);
-    const top = result.stdout.trim();
-    if (result.ok && top.length > 0)
-        return resolve(top);
     const abs = resolve(cwd);
     if (existsSync(abs))
         return abs;

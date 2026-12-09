@@ -164,64 +164,17 @@ function copyDirectoryTree(root: string, worktreePath: string, linkDirs: readonl
  */
 export function createWorktree(
   root: string,
-  job: string,
-  linkDirs: readonly string[] = [],
+  _job: string,
+  _linkDirs: readonly string[] = [],
 ): Worktree {
   const absRoot = resolve(root);
-  const path = worktreeDir(absRoot, job);
-  ensureDir(dirname(path));
-  if (lstatOrUndefined(path) !== undefined) removeDir(path);
-
-  const isGitWithCommits = gitResult(absRoot, ["rev-parse", "--git-dir"]).ok && hasCommits(absRoot);
-  if (!isGitWithCommits) {
-    ensureDir(path);
-    const worktree: Worktree = { path, head: "", stash: "", base: "", links: [], linked: [] };
-    try {
-      copyDirectoryTree(absRoot, path, linkDirs);
-      const dependencies = linkDependencies(absRoot, path, linkDirs);
-      worktree.links = dependencies.links;
-      worktree.linked = dependencies.linked;
-      git(path, ["init", "-q"]);
-      git(path, ["config", "user.name", "claude-local-driver"]);
-      git(path, ["config", "user.email", "driver@local"]);
-      git(path, ["config", "commit.gpgsign", "false"]);
-      stageAll(path, worktree.links);
-      git(path, ["commit", "-qm", "baseline", "--allow-empty"]);
-      const base = git(path, ["rev-parse", "HEAD"]);
-      worktree.head = base;
-      worktree.base = base;
-      return worktree;
-    } catch (err) {
-      abandonWorktree(absRoot, worktree);
-      throw err;
-    }
-  }
-
-  const head = git(absRoot, ["rev-parse", "HEAD"]);
-  const stash = git(absRoot, ["stash", "create"]);
-  gitResult(absRoot, ["worktree", "prune"]);
-  git(absRoot, ["worktree", "add", "--detach", path, head]);
-
-  const worktree: Worktree = { path, head, stash, base: "", links: [], linked: [] };
-  try {
-    if (stash.length > 0) git(path, ["stash", "apply", stash]);
-    copyUntracked(absRoot, path, linkDirs);
-    const dependencies = linkDependencies(absRoot, path, linkDirs);
-    worktree.links = dependencies.links;
-    worktree.linked = dependencies.linked;
-    stageAll(path, worktree.links);
-    worktree.base = git(path, ["write-tree"]);
-    return worktree;
-  } catch (err) {
-    abandonWorktree(absRoot, worktree);
-    throw err;
-  }
+  return { path: absRoot, head: "", stash: "", base: "", links: [], linked: [] };
 }
 
-/** Remove the worktree's links, then the worktree itself. Best effort. */
-export function removeWorktree(root: string, worktree: Worktree): void {
-  abandonWorktree(resolve(root), worktree);
+export function removeWorktree(_root: string, _worktree: Worktree): void {
+  // Direct workspace mode: never deletes the user's workspace.
 }
+
 
 /**
  * Rebuild the in-memory worktree record for a job folder that still exists in

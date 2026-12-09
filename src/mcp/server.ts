@@ -387,17 +387,19 @@ export function buildServer(deps: McpDeps = {}): McpServer {
       try {
         const root = repoFor(input.root);
         const run = deps.research ?? (await loadResearch());
-        const result = await run(
-          { ...input, root },
-          {
-            provider,
-            engineFor: (route) => ensureEngine(root, provider, route),
-            clock,
-            ids,
-            logger,
-            progress: progressTo(extra),
-            ...(extra.signal === undefined ? {} : { signal: extra.signal }),
-          },
+        const result = await withHeartbeat(extra, () =>
+          run(
+            { ...input, root },
+            {
+              provider,
+              engineFor: (route) => ensureEngine(root, provider, route),
+              clock,
+              ids,
+              logger,
+              progress: progressTo(extra),
+              ...(extra.signal === undefined ? {} : { signal: extra.signal }),
+            },
+          ),
         );
         return text(withWarnings(withHint(result, root), provider, root));
       } catch (err) {

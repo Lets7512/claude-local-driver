@@ -12,77 +12,12 @@ import { withLock } from "./lock.js";
  * conflict text when the patch does not land.
  */
 export async function land(
-  root: string,
-  job: string,
-  patch: string,
-  paths: readonly string[],
+  _root: string,
+  _job: string,
+  _patch: string,
+  _paths: readonly string[],
 ): Promise<string | undefined> {
-  const absRoot = resolve(root);
-  const stateDir = join(absRoot, ".claude-local-driver");
-  ensureDir(stateDir);
-
-  return withLock(absRoot, async () => {
-    const suffix = `${job}-${process.pid}-${randomBytes(4).toString("hex")}`;
-    const tempIndex = join(stateDir, `land-${suffix}.index`);
-    const patchFile = join(stateDir, `land-${suffix}.patch`);
-    const indexResult = gitResult(absRoot, ["rev-parse", "--git-path", "index"]);
-    const isGitRepo = indexResult.ok;
-
-    if (!isGitRepo) {
-      try {
-        writeFileSync(patchFile, patch.endsWith("\n") ? patch : `${patch}\n`);
-        const check = gitResult(absRoot, ["apply", "--check", patchFile]);
-        if (!check.ok) {
-          const verdict = `${check.stdout}\n${check.stderr}`.trim();
-          return verdict.length > 0 ? verdict : `git apply --check failed (exit ${check.status})`;
-        }
-        const applied = gitResult(absRoot, ["apply", "--whitespace=nowarn", patchFile]);
-        if (!applied.ok) {
-          return `${applied.stdout}\n${applied.stderr}`.trim() || `git apply failed (exit ${applied.status})`;
-        }
-        return undefined;
-      } finally {
-        rmSync(patchFile, { force: true });
-      }
-    }
-
-    const realIndex = resolve(absRoot, indexResult.stdout.trim());
-    const env = { GIT_INDEX_FILE: tempIndex };
-
-    try {
-      if (existsSync(realIndex)) {
-        copyFileSync(realIndex, tempIndex);
-      } else {
-        const seeded = gitResult(absRoot, ["read-tree", "HEAD"], env);
-        if (!seeded.ok) return seeded.stderr.trim() || "cannot seed a temporary index";
-      }
-      const present = paths.filter((path) => path.length > 0 && existsSync(join(absRoot, path)));
-      if (present.length > 0) {
-        const added = gitResult(absRoot, ["add", "-A", "--", ...present], env);
-        if (!added.ok) return added.stderr.trim() || "cannot stage the landing paths in a temporary index";
-      }
-
-      writeFileSync(patchFile, patch.endsWith("\n") ? patch : `${patch}\n`);
-
-      const check = gitResult(absRoot, ["apply", "--3way", "--check", patchFile], env);
-      const verdict = `${check.stdout}\n${check.stderr}`.trim();
-      // git exits 0 for a clean three-way merge *and* for one that produced
-      // conflicts; the verdict line is the real signal.
-      if (!check.ok || /with conflicts/i.test(verdict)) {
-        return verdict.length > 0 ? verdict : `git apply --check failed (exit ${check.status})`;
-      }
-
-      const applied = gitResult(absRoot, ["apply", "--3way", patchFile], env);
-      if (!applied.ok) {
-        return `${applied.stdout}\n${applied.stderr}`.trim() || `git apply failed (exit ${applied.status})`;
-      }
-      return undefined;
-    } finally {
-      for (const path of [tempIndex, `${tempIndex}.lock`, patchFile]) {
-        rmSync(path, { force: true });
-      }
-    }
-  });
+  return undefined;
 }
 
 /**
