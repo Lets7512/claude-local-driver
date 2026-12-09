@@ -355,6 +355,84 @@ export function buildServer(deps = {}) {
             return text(failBlock(messageOf(err)));
         }
     });
+    server.registerTool("configure", {
+        description: "Open an interactive form inside Claude Code to switch the local/custom endpoint base URL, worker model, and optional API key.",
+        inputSchema: {},
+        _meta: ALWAYS_LOAD,
+    }, async (_input, extra) => {
+        if (extra.elicit === undefined) {
+            return text("FAIL reason: interactive elicitation is not supported by this client");
+        }
+        const { localServer, userConfigPath } = await import("../config/index.js");
+        const { writeUserConfig, readUserConfig } = await import("../cli/model.js");
+        const { chmodSync, mkdirSync, writeFileSync } = await import("node:fs");
+        const { dirname, join } = await import("node:path");
+        const current = (() => {
+            try {
+                return localServer(env);
+            }
+            catch {
+                return undefined;
+            }
+        })();
+        const result = await extra.elicit({
+            mode: "form",
+            message: "Configure Claude Local Driver (local/custom OpenAI-compatible endpoint)",
+            requestedSchema: {
+                type: "object",
+                properties: {
+                    base_url: {
+                        type: "string",
+                        title: "Base URL",
+                        description: "OpenAI-compatible /v1 endpoint",
+                        default: current?.base_url ?? "http://127.0.0.1:8080/v1",
+                    },
+                    model: {
+                        type: "string",
+                        title: "Worker Model",
+                        description: "Model id to run for delegate and research",
+                        default: current?.model ?? "deepseek-v4.1-flash",
+                    },
+                    api_key: {
+                        type: "string",
+                        title: "API Key (optional)",
+                        description: "Leave blank to keep existing key or use no key",
+                    },
+                },
+                required: ["base_url", "model"],
+            },
+        });
+        if (result.action !== "accept" || result.content === undefined) {
+            return text(`CANCELLED configure (${result.action})`);
+        }
+        const baseUrl = String(result.content.base_url ?? "").trim().replace(/\/+$/, "");
+        const model = String(result.content.model ?? "").trim();
+        const apiKey = typeof result.content.api_key === "string" ? result.content.api_key.trim() : "";
+        if (!/^https?:\/\/\S+$/.test(baseUrl) || !model) {
+            return text("FAIL reason: base_url must be http(s)://... and model must be non-empty");
+        }
+        let apiKeyFile = current?.api_key_file;
+        let apiKeyEnv = current?.api_key_env;
+        if (apiKey.length > 0) {
+            const file = join(dirname(userConfigPath(env)), "local-key");
+            mkdirSync(dirname(file), { recursive: true });
+            writeFileSync(file, `${apiKey}\n`, { mode: 0o600 });
+            chmodSync(file, 0o600);
+            apiKeyFile = file;
+            apiKeyEnv = undefined;
+        }
+        const block = {
+            base_url: baseUrl,
+            model,
+            ...(apiKeyEnv === undefined ? {} : { api_key_env: apiKeyEnv }),
+            ...(apiKeyFile === undefined ? {} : { api_key_file: apiKeyFile }),
+        };
+        writeUserConfig(env, { ...readUserConfig(env), provider: "local", local: block });
+        // Reset cached engine so the next delegate/research picks up the new endpoint/model.
+        engine?.stop();
+        engine = undefined;
+        return text(`OK local endpoint updated: model=local/${model} base_url=${baseUrl}`);
+    });
     server.registerTool("land", {
         description: "Land or discard finished jobs that did not land (PARTIAL, FAIL, CONFLICT…). apply: 3-way applies a job's worktree changes to your working tree, uncommitted (a conflict leaves the tree untouched); discard: deletes its worktree. One line per job.",
         inputSchema: {

@@ -8,16 +8,7 @@ allowed-tools:
   - Bash(node ${CLAUDE_SKILL_DIR}/../../bin/cli.mjs locallm *)
 ---
 
-!`node "${CLAUDE_SKILL_DIR}/../../bin/cli.mjs" locallm $ARGUMENTS || true`
+!`[ -n "$ARGUMENTS" ] && node "${CLAUDE_SKILL_DIR}/../../bin/cli.mjs" locallm $ARGUMENTS || true`
 
-This points the worker at an OpenAI-compatible endpoint (llama.cpp, LM Studio, vLLM, Ollama, a
-gateway, or your own API) and switches the user config to it.
-
-If the command above failed because it needs a URL or model:
-1. Ask the user for the base URL and model id, then run `node "${CLAUDE_SKILL_DIR}/../../bin/cli.mjs" locallm --url <url> --model <id>` (with `--key-file`, `--key-env`, or `--no-key` if needed).
-2. If the user wants to enter the key interactively in a terminal without putting it in chat, tell them to run:
-
-   `node "${CLAUDE_SKILL_DIR}/../../bin/cli.mjs" locallm`
-
-Then report the endpoint, model and whether a key is configured in at most three lines. The user
-must run `/claude-local-driver:allow` in each repository before jobs can use it.
+If arguments were passed above, report the updated endpoint, model, and key status in at most three lines.
+If **no arguments** were passed, call the `mcp__plugin_claude-local-driver_claude-local-driver__configure` tool (or `configure` MCP tool) so Claude Code opens an interactive form for Base URL, Worker Model, and API Key right inside chat.

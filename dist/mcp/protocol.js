@@ -156,6 +156,8 @@ export class McpServer {
     tools = new Map();
     transport;
     inflight = new Map();
+    pendingClientRequests = new Map();
+    clientReqSeq = 0;
     constructor(info, options = {}) {
         this.info = info;
         this.options = options;
@@ -191,8 +193,19 @@ export class McpServer {
         await this.transport?.send(message);
     }
     async handle(message) {
-        if (message.method === undefined)
+        if (message.method === undefined) {
+            if (message.id !== undefined) {
+                const pending = this.pendingClientRequests.get(message.id);
+                if (pending) {
+                    this.pendingClientRequests.delete(message.id);
+                    if (message.error)
+                        pending.reject(new Error(message.error.message));
+                    else
+                        pending.resolve(isPlainObject(message.result) ? message.result : {});
+                }
+            }
             return;
+        }
         const id = message.id;
         // Notifications (no id) never send a response.
         if (id === undefined) {
@@ -301,6 +314,26 @@ export class McpServer {
                         ...(progressToken === undefined ? {} : { _meta: { progressToken } }),
                         signal: controller.signal,
                         sendNotification: (notification) => this.send({ jsonrpc: "2.0", method: notification.method, params: notification.params }),
+                        elicit: async (params) => {
+                            const reqId = `elicit-${++this.clientReqSeq}`;
+                            const res = await new Promise((resolve, reject) => {
+                                this.pendingClientRequests.set(reqId, { resolve, reject });
+                                void this.send({
+                                    jsonrpc: "2.0",
+                                    id: reqId,
+                                    method: "elicitation/create",
+                                    params: { mode: params.mode ?? "form", message: params.message, requestedSchema: params.requestedSchema },
+                                }).catch((err) => {
+                                    this.pendingClientRequests.delete(reqId);
+                                    reject(err);
+                                });
+                            });
+                            const action = res.action === "accept" || res.action === "decline" || res.action === "cancel" ? res.action : "cancel";
+                            return {
+                                action,
+                                ...(isPlainObject(res.content) ? { content: res.content } : {}),
+                            };
+                        },
                     };
                     try {
                         const result = await tool.handler(parsed, extra);

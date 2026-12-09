@@ -137,7 +137,7 @@ describe("buildServer", () => {
   it("lists exactly the six upstream tool names, with delegate and research always loaded", async () => {
     const client = await start({ cwd: await tempDir() });
     const { tools } = await client.listTools();
-    expect(tools.map((tool) => tool.name).sort()).toEqual(["delegate", "jobs", "land", "ping", "reply", "research"]);
+    expect(tools.map((tool) => tool.name).sort()).toEqual(["configure", "delegate", "jobs", "land", "ping", "reply", "research"]);
     for (const name of ["delegate", "research"]) {
       expect(tools.find((tool) => tool.name === name)?._meta).toMatchObject({ "anthropic/alwaysLoad": true });
     }

@@ -184,12 +184,21 @@ export type ToolNotification = {
   params?: Record<string, unknown>;
 };
 
+export type ElicitationResult = {
+  action: "accept" | "decline" | "cancel";
+  content?: Record<string, unknown>;
+};
+
 export type ToolExtra = {
   _meta?: { progressToken?: string | number };
   signal?: AbortSignal;
   sendNotification: (notification: ToolNotification) => Promise<void>;
+  elicit?: (params: {
+    mode?: "form";
+    message: string;
+    requestedSchema: Record<string, unknown>;
+  }) => Promise<ElicitationResult>;
 };
-
 export type ToolResult = {
   content: Array<{ type: "text"; text: string }>;
   isError?: boolean;
@@ -209,7 +218,11 @@ export class McpServer {
   private readonly tools = new Map<string, RegisteredTool>();
   private transport: Transport | undefined;
   private readonly inflight = new Map<string | number, AbortController>();
-
+  private readonly pendingClientRequests = new Map<
+    string | number,
+    { resolve: (res: Record<string, unknown>) => void; reject: (err: Error) => void }
+  >();
+  private clientReqSeq = 0;
   constructor(
     private readonly info: { name: string; version: string },
     private readonly options: { instructions?: string } = {},
@@ -252,7 +265,17 @@ export class McpServer {
   }
 
   private async handle(message: TransportMessage): Promise<void> {
-    if (message.method === undefined) return;
+    if (message.method === undefined) {
+      if (message.id !== undefined) {
+        const pending = this.pendingClientRequests.get(message.id);
+        if (pending) {
+          this.pendingClientRequests.delete(message.id);
+          if (message.error) pending.reject(new Error(message.error.message));
+          else pending.resolve(isPlainObject(message.result) ? message.result : {});
+        }
+      }
+      return;
+    }
     const id = message.id;
 
     // Notifications (no id) never send a response.
@@ -362,6 +385,26 @@ export class McpServer {
             signal: controller.signal,
             sendNotification: (notification) =>
               this.send({ jsonrpc: "2.0", method: notification.method, params: notification.params }),
+            elicit: async (params) => {
+              const reqId = `elicit-${++this.clientReqSeq}`;
+              const res = await new Promise<Record<string, unknown>>((resolve, reject) => {
+                this.pendingClientRequests.set(reqId, { resolve, reject });
+                void this.send({
+                  jsonrpc: "2.0",
+                  id: reqId,
+                  method: "elicitation/create",
+                  params: { mode: params.mode ?? "form", message: params.message, requestedSchema: params.requestedSchema },
+                }).catch((err) => {
+                  this.pendingClientRequests.delete(reqId);
+                  reject(err);
+                });
+              });
+              const action = res.action === "accept" || res.action === "decline" || res.action === "cancel" ? res.action : "cancel";
+              return {
+                action,
+                ...(isPlainObject(res.content) ? { content: res.content } : {}),
+              };
+            },
           };
           try {
             const result = await tool.handler(parsed, extra);
