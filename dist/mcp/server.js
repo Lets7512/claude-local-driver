@@ -57,7 +57,7 @@ async function loadResearch() {
 const ROOT = schema
     .string()
     .optionalField()
-    .describe("Absolute path of the git repository or worktree to work in (default: the session's directory). Consent, config and jobs come from that repository; pass the same root to jobs, land and reply for its jobs");
+    .describe("Absolute path of the workspace directory to work in (default: the session's directory). Config and jobs come from that directory; pass the same root to jobs, land and reply for its jobs");
 /** Claude Code defers MCP tools behind tool search unless `_meta` asks to load them upfront. */
 const ALWAYS_LOAD = { "anthropic/alwaysLoad": true };
 const stops = new WeakMap();
@@ -199,7 +199,7 @@ export function buildServer(deps = {}) {
         }
     });
     server.registerTool("delegate", {
-        description: `Make any code change: use this for every edit, including small, mechanical, "quick" or multi-file ones; those are exactly what the cheap worker is for, and your tokens cost the user far more than its. One call: task = what to change, which files, how to check. The worker edits an isolated worktree, runs the checks, and lands an OK result (uncommitted) in your working tree; read the result block instead of re-checking. Pass difficulty from the issue: time a new engineer needs, easy < 15 min, medium < 1 h, hard > 1 h. For multi-step work pass plan + steps instead of task. ${PLAN_FORMAT}`,
+        description: `Make any code change: use this for every edit, including small, mechanical, "quick" or multi-file ones; those are exactly what the cheap worker is for, and your tokens cost the user far more than its. One call: task = what to change, which files, how to check. The worker edits the workspace directly, runs the checks, and returns an OK result; read the result block instead of re-checking. Pass difficulty from the issue: time a new engineer needs, easy < 15 min, medium < 1 h, hard > 1 h. For multi-step work pass plan + steps instead of task. ${PLAN_FORMAT}`,
         inputSchema: {
             task: schema
                 .string({ max: 4000 })

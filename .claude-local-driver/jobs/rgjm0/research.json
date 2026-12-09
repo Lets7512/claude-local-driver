@@ -1,0 +1,47 @@
+{
+  "format": "claude-local-driver/1",
+  "job": "rgjm0",
+  "status": "ANSWER",
+  "filesRead": 1,
+  "usage": {
+    "turns": 4,
+    "calls": 5,
+    "costUsd": 0
+  },
+  "models": {
+    "requested": "local/deepseek-v4.1-flash",
+    "final": "local/deepseek-v4.1-flash"
+  },
+  "answer": "The `ping` tool (src/mcp/server.ts:269-293) is an MCP liveness/health check: it requires a detected provider (else returns a \"no provider\" message), resolves the root (defaults to cwd, no repository needed), ensures the engine exists for that root, looks up the active preset, and returns a single `OK claude-local-driver <version> engine=pi provider=… via=… preset=… root=…` line (plus warnings); failures return a fail block. The version comes from `packageVersion()` (src/mcp/server.ts:99-107), which reads `version` from `package.json`, resolved relative to src/mcp or dist, and is overridable in tests/deps (`deps.version`, src/mcp/server.ts:151).",
+  "refs": [
+    {
+      "path": "src/mcp/server.ts",
+      "start": 269,
+      "end": 293
+    },
+    {
+      "path": "src/mcp/server.ts",
+      "start": 99,
+      "end": 107
+    },
+    {
+      "path": "src/mcp/server.ts",
+      "start": 151,
+      "end": 151
+    },
+    {
+      "path": "src/mcp/server.ts",
+      "start": 285,
+      "end": 285
+    },
+    {
+      "path": "package.json",
+      "start": 3,
+      "end": 3
+    }
+  ],
+  "repro": "not attempted",
+  "deadEnds": "MCP protocol-level `ping` (src/mcp/protocol.ts:311-314) returns `{}` and is unrelated to the tool; it does not report a version.",
+  "confidence": "high",
+  "unlanded": []
+}

@@ -1,0 +1,11 @@
+ANSWER rgjm0 files_read=1 turns=4 cost=$0.000
+files: src/mcp/server.ts:269-293, src/mcp/server.ts:99-107, src/mcp/server.ts:151, src/mcp/server.ts:285, package.json:3
+repro: not attempted
+dead ends: MCP protocol-level `ping` (src/mcp/protocol.ts:311-314) returns `{}` and is unrelated to the tool; it does not report a version.
+notes:
+The `ping` tool (src/mcp/server.ts:269-293) is an MCP liveness/health check: it requires a detected provider (else returns a "no provider" message), resolves the root (defaults to cwd, no repository
+needed), ensures the engine exists for that root, looks up the active preset, and returns a single `OK claude-local-driver <version> engine=pi provider=… via=… preset=… root=…` line (plus warnings);
+failures return a fail block. The version comes from `packageVersion()` (src/mcp/server.ts:99-107), which reads `version` from `package.json`, resolved relative to src/mcp or dist, and is overridable
+in tests/deps (`deps.version`, src/mcp/server.ts:151).
+confidence: high
+log: .claude-local-driver/jobs/rgjm0/
