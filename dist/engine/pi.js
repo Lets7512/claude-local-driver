@@ -8,6 +8,8 @@ import { existsSync, mkdirSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
 import { DriverError, } from "../domain.js";
+import { existsSync as fsExists, readFileSync } from "node:fs";
+import { localServer } from "../config/index.js";
 import { modelName } from "../routing/index.js";
 import { canAlwaysAllow, commandPrefix, isHardDenied, rejectionMessage } from "../permissions/index.js";
 import { killProcessGroup } from "../util/platform.js";
@@ -490,6 +492,28 @@ export async function createPiEngine(options) {
         throw new DriverError("ENGINE_UNAVAILABLE", "pi coding agent binary not found on PATH or ~/.local/bin/pi");
     }
     const extPath = writePiExtension(options.root);
+    const local = options.provider.provider === "local" ? localServer(env) : undefined;
+    let localAgentDir;
+    let localKey;
+    if (local !== undefined) {
+        localAgentDir = join(options.root, ".claude-local-driver", "pi-agent");
+        mkdirSync(localAgentDir, { recursive: true });
+        localKey = local.api_key_file && fsExists(local.api_key_file)
+            ? readFileSync(local.api_key_file, "utf8").trim()
+            : local.api_key_env
+                ? env[local.api_key_env]?.trim()
+                : undefined;
+        writeFileSync(join(localAgentDir, "models.json"), `${JSON.stringify({
+            providers: {
+                local: {
+                    baseUrl: local.base_url,
+                    api: "openai-completions",
+                    apiKey: localKey || "local",
+                    models: [{ id: local.model }],
+                },
+            },
+        }, null, 2)}\n`, "utf8");
+    }
     const spawnImpl = options.spawn ??
         ((command, args, opts) => spawn(command, args, { ...opts, detached: process.platform !== "win32" }));
     const sessions = new Map();
@@ -521,7 +545,11 @@ export async function createPiEngine(options) {
             const proc = spawnImpl(binary, args, {
                 cwd: sessionOpts.directory,
                 stdio: ["pipe", "pipe", "pipe"],
-                env: { ...env, CLD_PI_RULES: JSON.stringify(sessionOpts.rules) },
+                env: {
+                    ...env,
+                    CLD_PI_RULES: JSON.stringify(sessionOpts.rules),
+                    ...(localAgentDir ? { PI_CODING_AGENT_DIR: localAgentDir } : {}),
+                },
                 windowsHide: true,
             });
             const session = new PiSession(id, proc, sessionOpts);

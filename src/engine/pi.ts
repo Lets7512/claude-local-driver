@@ -25,6 +25,8 @@ import {
   type TurnResult,
   type Usage,
 } from "../domain.js";
+import { existsSync as fsExists, readFileSync } from "node:fs";
+import { localServer } from "../config/index.js";
 import { modelName } from "../routing/index.js";
 import { canAlwaysAllow, commandPrefix, isHardDenied, rejectionMessage } from "../permissions/index.js";
 import { killProcessGroup } from "../util/platform.js";
@@ -558,6 +560,33 @@ export async function createPiEngine(options: PiEngineOptions): Promise<PiEngine
   }
 
   const extPath = writePiExtension(options.root);
+  const local = options.provider.provider === "local" ? localServer(env) : undefined;
+  let localAgentDir: string | undefined;
+  let localKey: string | undefined;
+  if (local !== undefined) {
+    localAgentDir = join(options.root, ".claude-local-driver", "pi-agent");
+    mkdirSync(localAgentDir, { recursive: true });
+    localKey = local.api_key_file && fsExists(local.api_key_file)
+      ? readFileSync(local.api_key_file, "utf8").trim()
+      : local.api_key_env
+        ? env[local.api_key_env]?.trim()
+        : undefined;
+    writeFileSync(
+      join(localAgentDir, "models.json"),
+      `${JSON.stringify({
+        providers: {
+          local: {
+            baseUrl: local.base_url,
+            api: "openai-completions",
+            apiKey: localKey || "local",
+            models: [{ id: local.model }],
+          },
+        },
+      }, null, 2)}\n`,
+      "utf8",
+    );
+  }
+
   const spawnImpl: PiSpawnImpl =
     options.spawn ??
     ((command, args, opts) =>
@@ -592,7 +621,11 @@ export async function createPiEngine(options: PiEngineOptions): Promise<PiEngine
       const proc = spawnImpl(binary, args, {
         cwd: sessionOpts.directory,
         stdio: ["pipe", "pipe", "pipe"],
-        env: { ...env, CLD_PI_RULES: JSON.stringify(sessionOpts.rules as PermissionRule[]) },
+        env: {
+          ...env,
+          CLD_PI_RULES: JSON.stringify(sessionOpts.rules as PermissionRule[]),
+          ...(localAgentDir ? { PI_CODING_AGENT_DIR: localAgentDir } : {}),
+        },
         windowsHide: true,
       });
       const session = new PiSession(id, proc, sessionOpts);
