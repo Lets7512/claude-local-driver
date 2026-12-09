@@ -529,7 +529,6 @@ export async function createPiEngine(options) {
                 "--no-session",
                 "--no-extensions",
                 "--no-skills",
-                "--no-mcp",
                 "--no-themes",
                 "--no-context-files",
                 "--offline",
